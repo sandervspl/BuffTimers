@@ -676,7 +676,9 @@ local function Refresh()
     local reason = not host and UnsupportedReason()
     if reason then
         Restore()
-        if applied ~= reason then Message(reason) end
+        -- Collapsing buffs is a routine user action; fall back silently.
+        local collapsed = reason == "Expand your buffs to use native mode. Using the existing renderer while buffs are collapsed."
+        if applied ~= reason and not collapsed then Message(reason) end
         applied = reason
         return
     end
