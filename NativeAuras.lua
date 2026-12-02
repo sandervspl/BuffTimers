@@ -1,7 +1,10 @@
 -- Retail/Forever opt-out native buff renderer. The other clients keep the existing
 -- hooks. Do not read aura identities/times or enumerate native frames in combat.
 local _, _, _, interface = GetBuildInfo()
-if interface ~= 16001 and interface ~= 120105 then return end
+-- Retail Midnight from 12.1.5 onward (any 12.x patch) and Forever. Native API
+-- availability is still checked at runtime before the renderer is enabled.
+local isRetail = interface >= 120105 and interface < 130000
+if interface ~= 16001 and not isRetail then return end
 
 local BuffTimers = LibStub("AceAddon-3.0"):GetAddon("BuffTimers")
 local Native = BuffTimers:NewModule("NativeAuras")

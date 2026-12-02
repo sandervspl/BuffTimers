@@ -1,5 +1,9 @@
-CLIENT 120105 BYTE_ROUNDED_COLOR False LATE_BBF False
+CLIENT 120107 BYTE_ROUNDED_COLOR False LATE_BBF False
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -32,9 +36,16 @@ PASS opt-out restores BBF's native formatter, imbue binding and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
-CLIENT 120105 BYTE_ROUNDED_COLOR False LATE_BBF True
+CLIENT 120107 BYTE_ROUNDED_COLOR False LATE_BBF True
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -77,8 +88,12 @@ PASS opt-out restores BBF's native formatter, imbue binding and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
-CLIENT 120105 BYTE_ROUNDED_COLOR True LATE_BBF False
+CLIENT 120107 BYTE_ROUNDED_COLOR True LATE_BBF False
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -111,9 +126,16 @@ PASS opt-out restores BBF's native formatter, imbue binding and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
-CLIENT 120105 BYTE_ROUNDED_COLOR True LATE_BBF True
+CLIENT 120107 BYTE_ROUNDED_COLOR True LATE_BBF True
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -158,6 +180,10 @@ PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
 CLIENT 16001 BYTE_ROUNDED_COLOR False LATE_BBF False
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -192,6 +218,10 @@ PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
 CLIENT 16001 BYTE_ROUNDED_COLOR False LATE_BBF True
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -240,6 +270,10 @@ PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
 CLIENT 16001 BYTE_ROUNDED_COLOR True LATE_BBF False
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -274,6 +308,10 @@ PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
 CLIENT 16001 BYTE_ROUNDED_COLOR True LATE_BBF True
 PASS all other supported clients return before accessing addon/native APIs
+PASS Retail 120105 loads the native module
+PASS Retail 120107 loads the native module
+PASS Retail 120200 loads the native module
+PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
