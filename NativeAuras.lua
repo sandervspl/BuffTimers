@@ -40,8 +40,30 @@ local function CanAccess(object)
     return not (issecretvalue and issecretvalue(allowed)) and allowed
 end
 
+local function AurasSecret()
+    return C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret()
+end
+
+-- AuraContainerUtil.ApplyAccessRestrictions restricts buttons created before
+-- PLAYER_LOGIN only at the first PLAYER_ENTERING_WORLD. Until then they can be
+-- configured even if auras are already secret, for example after a /reload
+-- during a PvP match. Every native object configuration touches must still
+-- report access; BBF-owned buttons are never configured this way.
+local function NativeObjectsAccessible()
+    if not root or BBFHost() or not CanAccess(root) then return false end
+    if (hoverRoot and not CanAccess(hoverRoot)) or (enchantHost and not CanAccess(enchantHost)) then return false end
+    for _, entry in ipairs(buttons) do
+        if not (CanAccess(entry.button) and CanAccess(entry.textFrame) and CanAccess(entry.text)
+            and CanAccess(entry.icon)) then
+            return false
+        end
+    end
+    return true
+end
+
 local function ConfigurationRestricted()
-    return InCombatLockdown() or (C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret())
+    if InCombatLockdown() then return true end
+    return AurasSecret() and not NativeObjectsAccessible()
 end
 
 local function SetOriginalsVisible(visible)
@@ -174,15 +196,19 @@ local function MakeColorCurve(profile, blinking)
     end
     -- Keep the established step-based RGB policy. Sample only the warning alpha
     -- at 8 Hz using public constants; interpolation must not change text colors.
-    -- 248 warning samples plus at most three boundaries fit the 256-point cap.
-    -- The native binding still evaluates live remaining time, including refreshes.
+    -- The opaque zero point, 247 warning samples and at most three boundaries
+    -- fit the 256-point cap. The native binding still evaluates live remaining
+    -- time, including refreshes.
+    -- Permanent auras have no remaining time, so their binding samples zero.
+    -- Keep that point opaque: an in-place refresh of a permanent aura sets the
+    -- warning clock with clearIfZero=false (ApplyDurationCooldown in Update mode),
+    -- so it stays shown and UpdateWarnings would copy this alpha to the icon.
+    point(0, short, 1)
     if blinking then
-        for sample = 0, 247 do
+        for sample = 1, 247 do
             local seconds = sample / 8
             point(seconds, short, 0.65 + 0.35 * math.cos((31 - seconds) * math.pi / 0.75))
         end
-    else
-        point(0, short, 1)
     end
     point(31, short, 1)
     point(60, yellow, 1)
@@ -204,6 +230,7 @@ local function MakeColorCurve(profile, blinking)
     verify(6300, profile.colored_text and not profile.yellow_text and { 0.1, 1, 0.1 } or yellow, 1)
     verify(31, short, 1)
     verify(30.25, short, blinking and 0.3 or 1)
+    verify(0, short, 1)
     return curve
 end
 
@@ -545,7 +572,9 @@ local function InitializeButton(button, enchant, hover, container)
         textFrame = textFrame, hoverRegion = hoverRegion, warningArt = warningArt }
     if not hover then
         -- Native cooldown visibility distinguishes timed/permanent assignments,
-        -- including reuse of a formerly flashing slot for a permanent buff.
+        -- including reuse of a formerly flashing slot for a permanent buff. An
+        -- in-place refresh leaves it shown for a permanent aura; the opaque zero
+        -- point of the color curve keeps that case at full opacity.
         local cooldown = CreateFrame("Cooldown", nil, button,
             "DisableUntrustedScriptsTemplate,DisableUntrustedLayoutScriptsTemplate")
         cooldown:SetAllPoints(icon)
@@ -558,7 +587,9 @@ local function InitializeButton(button, enchant, hover, container)
         entry.warningCooldown = cooldown
     end
     buttons[#buttons + 1] = entry
-    Configure(entry)
+    -- Containers created while the addon loads have no configuration yet;
+    -- Refresh configures their buttons on PLAYER_LOGIN.
+    if current then Configure(entry) end
 end
 
 local function UpdateWarnings()
@@ -572,6 +603,26 @@ local function UpdateWarnings()
             local timed = cooldown:IsShown()
             for _, region in ipairs(entry.warningArt) do
                 if CanAccess(region) then region:SetAlphaFromBoolean(timed, alpha, 1) end
+            end
+        end
+    end
+end
+
+-- Warning updates skip native buttons while a restriction (combat, a PvP match)
+-- denies access, which would freeze an icon mid-pulse until it ends.
+-- ADDON_RESTRICTION_STATE_CHANGED reports Activating before the restriction is
+-- enforced, so full opacity can still be restored then.
+local function ResetWarningArt()
+    if not active then return end
+    for _, entry in ipairs(buttons) do
+        for _, region in ipairs(entry.warningArt) do
+            if CanAccess(region) then region:SetAlpha(1) end
+        end
+    end
+    for _, entry in pairs(bbfEntries) do
+        if entry.managed then
+            for _, region in ipairs(entry.art) do
+                if CanAccess(region) then region:SetAlpha(1) end
             end
         end
     end
@@ -670,7 +721,8 @@ end
 
 local function Refresh()
     -- Configuration touches native button objects. Their engine-driven updates
-    -- continue in combat; addon configuration waits until combat ends.
+    -- continue in combat; addon configuration waits until combat ends and,
+    -- unless the buttons are still accessible, until auras are readable.
     if ConfigurationRestricted() then return end
     HookBBF()
     if not BuffTimersNativeDB.enabled then Restore(); return end
@@ -701,6 +753,11 @@ local function Refresh()
     parts[#parts + 1] = tostring(host ~= nil)
     local signature = table.concat(parts, ":")
     if active and applied == signature and not host then return end
+    if not host and AurasSecret() and (not root or (profile.detailed_time_on_hover and not hoverRoot)) then
+        -- A container created now would have its buttons restricted right after
+        -- initialization, before this code could finish configuring them.
+        return
+    end
 
     if host and originalsHidden then Restore() end
     if bbfActive and applied ~= signature then RestoreBBF() end
@@ -802,16 +859,36 @@ function Native:GetStatus()
     return "Native buff timers will resume after combat."
 end
 
-function Native:OnEnable()
-    BuffTimersNativeDB = BuffTimersNativeDB or {}
-    if BuffTimersNativeDB.enabled == nil then BuffTimersNativeDB.enabled = true end
-    if not (BuffFrame and BuffFrame.AuraContainer and BuffFrame.auraFrames and BuffFrame.UpdateSize
+local function NativeAPIsAvailable()
+    return (BuffFrame and BuffFrame.AuraContainer and BuffFrame.auraFrames and BuffFrame.UpdateSize
         and BuffFrame.IsExpanded and BuffFrame.IsEditing and C_StringUtil and C_StringUtil.CreateNumericRuleFormatter
         and C_CurveUtil and C_CurveUtil.CreateColorCurve and AuraContainerSortMethod and AuraContainerItemEnchantmentSlot
         and Enum and Enum.NumericRuleFormatRounding and Enum.DurationTextBindingProperty and Enum.LuaCurveType
         and AnchorUtil and AnchorUtil.FlowLayoutAxis and AnchorUtil.FlowDirection
         and CVarCallbackRegistry and CVarCallbackRegistry.GetCVarValueBool
-        and InputUtil and InputUtil.IsGamepadUIEnabled and C_Timer and C_Timer.NewTicker) then
+        and InputUtil and InputUtil.IsGamepadUIEnabled and C_Timer and C_Timer.NewTicker) and true or false
+end
+
+function Native:OnInitialize()
+    BuffTimersNativeDB = BuffTimersNativeDB or {}
+    if BuffTimersNativeDB.enabled == nil then BuffTimersNativeDB.enabled = true end
+    -- Create the standalone containers while the addon loads, so their buttons
+    -- are only restricted from the first PLAYER_ENTERING_WORLD. That lets Refresh
+    -- configure them on PLAYER_LOGIN even if auras are already secret (a /reload
+    -- during a PvP match). They stay disabled until Refresh enables them. BBF
+    -- keeps its own player buff host, so nothing is created for it.
+    if not BuffTimersNativeDB.enabled or IsLoggedIn() or not NativeAPIsAvailable() or BBFHost()
+        or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("BetterBlizzFrames")) then
+        return
+    end
+    root = CreateNativeContainer(false)
+    if BuffTimers.db.profile.detailed_time_on_hover then hoverRoot = CreateNativeContainer(true) end
+end
+
+function Native:OnEnable()
+    BuffTimersNativeDB = BuffTimersNativeDB or {}
+    if BuffTimersNativeDB.enabled == nil then BuffTimersNativeDB.enabled = true end
+    if not NativeAPIsAvailable() then
         if BuffTimersNativeDB.enabled then Message(self:GetStatus()) end
         return
     end
@@ -834,13 +911,24 @@ function Native:OnEnable()
     end
     hoverDriver = CreateFrame("Frame")
     hoverDriver:SetScript("OnUpdate", function() UpdateBBFVisuals(); UpdateWarnings(); UpdateHover() end)
+    if Enum.AddOnRestrictionState and C_EventUtils and C_EventUtils.IsEventValid
+        and C_EventUtils.IsEventValid("ADDON_RESTRICTION_STATE_CHANGED") then
+        hoverDriver:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+        hoverDriver:SetScript("OnEvent", function(_, _, _, state)
+            if state == Enum.AddOnRestrictionState.Activating then ResetWarningArt() end
+        end)
+    end
     timer = C_Timer.NewTicker(0.25, SafeRefresh)
     SafeRefresh()
 end
 
 function Native:OnDisable()
     available = false
-    if hoverDriver then hoverDriver:SetScript("OnUpdate", nil); hoverDriver = nil end
+    if hoverDriver then
+        hoverDriver:SetScript("OnUpdate", nil)
+        hoverDriver:UnregisterAllEvents()
+        hoverDriver = nil
+    end
     if timer then timer:Cancel(); timer = nil end
     Restore()
 end

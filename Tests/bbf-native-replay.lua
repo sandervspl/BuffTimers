@@ -163,6 +163,10 @@ return function(ctx)
         ctx.update()
         check(math.abs(first.bbfIcon.alpha - 0.3) < 0.000001 and math.abs(imbue.bbfIcon.alpha - 0.3) < 0.000001,
             "BBF buffs and imbues flash during combat through accessible regions")
+        ctx.restrictionActivating()
+        check(first.bbfIcon.alpha == 1 and imbue.bbfIcon.alpha == 1,
+            "an addon restriction about to start restores full opacity on BBF warning artwork")
+        ctx.update()
         ctx.setMouse(first, true)
         ctx.update()
         check(first.bbfTextLayer.alpha == 0 and first.cooldown.countdownText.alpha == 1,

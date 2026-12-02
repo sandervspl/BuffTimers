@@ -44,12 +44,15 @@ PASS weapon enchant shares the expiration warning at 28.75
 PASS combat expiration warning flashes icon and stacks at 27.25 seconds
 PASS weapon enchant shares the expiration warning at 27.25
 PASS reusing a flashing slot for a permanent buff resets artwork opacity despite stale binding color
+PASS refreshing a permanent buff in place keeps its artwork fully opaque
 PASS refreshing during combat stops the expiration warning
 PASS a forbidden warning region is skipped while accessible artwork continues
 PASS turning blinking off immediately restores full icon, stack and timer opacity
 PASS disabling blinking also stops weapon enchant flashes without changing long-buff yellow
 PASS blinking changes are blocked in combat while the saved disabled preference remains active
 PASS turning blinking back on restores the expiration pulse
+PASS an addon restriction about to start restores full opacity on accessible warning artwork
+PASS the pulse resumes wherever warning updates are still permitted
 PASS native rules cover days, ceil minutes and suffixed tenths
 PASS buff dimensions and configured timer font are applied
 PASS selected temporary-enchant icon is shown instead of equipped weapon texture
@@ -211,7 +214,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: [string "<python>"]:719: simulated enchant metadata failure
+BuffTimers: Native mode stopped: [string "<python>"]:798: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -224,10 +227,66 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:162: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:184: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:199: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:225: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS a reload while auras are secret configures the containers created during addon loading
+PASS buttons created during addon loading receive the full profile configuration at login
+PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
+PASS deferred reconfiguration applies when aura access returns
+PASS without containers from addon loading, secret auras defer setup without touching restricted buttons
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS setup completes once aura access returns
 PASS a saved disabled preference remains disabled after addon initialization
 PASS the disabled blinking preference survives addon initialization
 BuffTimers: Native aura APIs are unavailable on this client. Using the existing renderer.
@@ -281,12 +340,15 @@ PASS weapon enchant shares the expiration warning at 28.75
 PASS combat expiration warning flashes icon and stacks at 27.25 seconds
 PASS weapon enchant shares the expiration warning at 27.25
 PASS reusing a flashing slot for a permanent buff resets artwork opacity despite stale binding color
+PASS refreshing a permanent buff in place keeps its artwork fully opaque
 PASS refreshing during combat stops the expiration warning
 PASS a forbidden warning region is skipped while accessible artwork continues
 PASS turning blinking off immediately restores full icon, stack and timer opacity
 PASS disabling blinking also stops weapon enchant flashes without changing long-buff yellow
 PASS blinking changes are blocked in combat while the saved disabled preference remains active
 PASS turning blinking back on restores the expiration pulse
+PASS an addon restriction about to start restores full opacity on accessible warning artwork
+PASS the pulse resumes wherever warning updates are still permitted
 PASS native rules cover days, ceil minutes and suffixed tenths
 PASS buff dimensions and configured timer font are applied
 PASS selected temporary-enchant icon is shown instead of equipped weapon texture
@@ -448,7 +510,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: [string "<python>"]:719: simulated enchant metadata failure
+BuffTimers: Native mode stopped: [string "<python>"]:798: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -461,10 +523,66 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:162: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:184: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:199: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:225: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS a reload while auras are secret configures the containers created during addon loading
+PASS buttons created during addon loading receive the full profile configuration at login
+PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
+PASS deferred reconfiguration applies when aura access returns
+PASS without containers from addon loading, secret auras defer setup without touching restricted buttons
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS setup completes once aura access returns
 PASS a saved disabled preference remains disabled after addon initialization
 PASS the disabled blinking preference survives addon initialization
 BuffTimers: Native aura APIs are unavailable on this client. Using the existing renderer.
@@ -518,12 +636,15 @@ PASS weapon enchant shares the expiration warning at 28.75
 PASS combat expiration warning flashes icon and stacks at 27.25 seconds
 PASS weapon enchant shares the expiration warning at 27.25
 PASS reusing a flashing slot for a permanent buff resets artwork opacity despite stale binding color
+PASS refreshing a permanent buff in place keeps its artwork fully opaque
 PASS refreshing during combat stops the expiration warning
 PASS a forbidden warning region is skipped while accessible artwork continues
 PASS turning blinking off immediately restores full icon, stack and timer opacity
 PASS disabling blinking also stops weapon enchant flashes without changing long-buff yellow
 PASS blinking changes are blocked in combat while the saved disabled preference remains active
 PASS turning blinking back on restores the expiration pulse
+PASS an addon restriction about to start restores full opacity on accessible warning artwork
+PASS the pulse resumes wherever warning updates are still permitted
 PASS native rules cover days, ceil minutes and suffixed tenths
 PASS buff dimensions and configured timer font are applied
 PASS selected temporary-enchant icon is shown instead of equipped weapon texture
@@ -685,7 +806,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: [string "<python>"]:719: simulated enchant metadata failure
+BuffTimers: Native mode stopped: [string "<python>"]:798: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -698,10 +819,66 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:162: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:184: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:199: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:225: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS a reload while auras are secret configures the containers created during addon loading
+PASS buttons created during addon loading receive the full profile configuration at login
+PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
+PASS deferred reconfiguration applies when aura access returns
+PASS without containers from addon loading, secret auras defer setup without touching restricted buttons
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS setup completes once aura access returns
 PASS a saved disabled preference remains disabled after addon initialization
 PASS the disabled blinking preference survives addon initialization
 BuffTimers: Native aura APIs are unavailable on this client. Using the existing renderer.
@@ -755,12 +932,15 @@ PASS weapon enchant shares the expiration warning at 28.75
 PASS combat expiration warning flashes icon and stacks at 27.25 seconds
 PASS weapon enchant shares the expiration warning at 27.25
 PASS reusing a flashing slot for a permanent buff resets artwork opacity despite stale binding color
+PASS refreshing a permanent buff in place keeps its artwork fully opaque
 PASS refreshing during combat stops the expiration warning
 PASS a forbidden warning region is skipped while accessible artwork continues
 PASS turning blinking off immediately restores full icon, stack and timer opacity
 PASS disabling blinking also stops weapon enchant flashes without changing long-buff yellow
 PASS blinking changes are blocked in combat while the saved disabled preference remains active
 PASS turning blinking back on restores the expiration pulse
+PASS an addon restriction about to start restores full opacity on accessible warning artwork
+PASS the pulse resumes wherever warning updates are still permitted
 PASS native rules cover days, ceil minutes and suffixed tenths
 PASS buff dimensions and configured timer font are applied
 PASS selected temporary-enchant icon is shown instead of equipped weapon texture
@@ -922,7 +1102,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: [string "<python>"]:719: simulated enchant metadata failure
+BuffTimers: Native mode stopped: [string "<python>"]:798: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -935,10 +1115,66 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:162: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:184: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:199: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:225: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS a reload while auras are secret configures the containers created during addon loading
+PASS buttons created during addon loading receive the full profile configuration at login
+PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
+PASS deferred reconfiguration applies when aura access returns
+PASS without containers from addon loading, secret auras defer setup without touching restricted buttons
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS setup completes once aura access returns
 PASS a saved disabled preference remains disabled after addon initialization
 PASS the disabled blinking preference survives addon initialization
 BuffTimers: Native aura APIs are unavailable on this client. Using the existing renderer.
