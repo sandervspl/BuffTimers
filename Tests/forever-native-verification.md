@@ -83,7 +83,7 @@ Edit Mode, opt-out, and formatter-failure rollback. It uses simulated frame APIs
 and native rule evaluation; it cannot prove WoW security or native formatting.
 Its output is saved in `Tests/forever-native-replay-output.txt`. The replay also
 checks missing-API fallback. Run it in separate Lua VMs with
-`BUFFTIMERS_TEST_INTERFACE` set to 120105 and 16001 to cover both supported paths.
+`BUFFTIMERS_TEST_INTERFACE` set to 120107 and 16001 to cover both supported paths.
 
 On this Windows machine the equivalent runner is:
 
@@ -92,7 +92,7 @@ On this Windows machine the equivalent runner is:
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 source = Path('Tests/forever-native-replay.lua').read_text(encoding='utf-8')
-for interface in (120105, 16001):
+for interface in (120107, 16001):
     print('CLIENT', interface, flush=True)
     vm = LuaRuntime()
     vm.globals().BUFFTIMERS_TEST_INTERFACE = interface
