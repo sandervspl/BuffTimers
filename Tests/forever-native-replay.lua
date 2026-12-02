@@ -99,15 +99,15 @@ AnchorUtil = { FlowLayoutAxis = { Horizontal = 0, Vertical = 1 },
 AuraContainerSortMethod = { AuraInstanceIDOnly = 8 }
 AuraContainerItemEnchantmentSlot = { MainHand = 0, OffHand = 1, Ranged = 2 }
 local enchantInfo, weaponEnchants, iconFrames = {}, {}, {}
-if BUFFTIMERS_TEST_INTERFACE ~= 120107 then
-    AuraContainerItemEnchantmentToInventorySlot = { [0] = 16, [1] = 17, [2] = 18 }
-    Enum.WeaponSlot = { MainHand = 0, OffHand = 1, Ranged = 2 }
-    enchantInfo[16] = { enchantID = 7 }
-    weaponEnchants[0] = { { hasEnchant = true, enchantID = 7, enchantIconID = 111 } }
-    C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function(slot) return enchantInfo[slot] end }
-    C_Item = { GetWeaponEnchantInfo = function(slot) return weaponEnchants[slot] or {} end }
-    function GetInventoryItemTexture(_, slot) return "weapon" .. slot end
-end
+-- Retail gained C_Item.GetWeaponEnchantInfo in 12.1.7 (Forever already had it),
+-- so both clients exercise the addon-owned weapon-enchant icon path.
+AuraContainerItemEnchantmentToInventorySlot = { [0] = 16, [1] = 17, [2] = 18 }
+Enum.WeaponSlot = { MainHand = 0, OffHand = 1, Ranged = 2 }
+enchantInfo[16] = { enchantID = 7 }
+weaponEnchants[0] = { { hasEnchant = true, enchantID = 7, enchantIconID = 111 } }
+C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function(slot) return enchantInfo[slot] end }
+C_Item = { GetWeaponEnchantInfo = function(slot) return weaponEnchants[slot] or {} end }
+function GetInventoryItemTexture(_, slot) return "weapon" .. slot end
 function CreateColor(...) return { ... } end
 local failColorCurve = false
 C_CurveUtil = { CreateColorCurve = function()

@@ -58,6 +58,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF compatibility creates no competing aura containers
 PASS late BBF ownership disables the standalone buff renderer
@@ -130,6 +133,9 @@ PASS Retail 120107 loads the native module
 PASS Retail 120200 loads the native module
 PASS Retail builds outside 12.1.5-12.x return before accessing addon/native APIs
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions

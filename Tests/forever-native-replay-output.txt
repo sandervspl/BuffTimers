@@ -15,6 +15,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS expiration blinking is enabled by default in the options menu
 PASS options expose enabled native timers on supported clients
 PASS active renderer has no redundant status text
@@ -49,7 +52,17 @@ PASS blinking changes are blocked in combat while the saved disabled preference 
 PASS turning blinking back on restores the expiration pulse
 PASS native rules cover days, ceil minutes and suffixed tenths
 PASS buff dimensions and configured timer font are applied
-PASS clients without the spell-icon API retain native weapon icons
+PASS selected temporary-enchant icon is shown instead of equipped weapon texture
+PASS switching imbues in combat updates the public icon without touching restricted aura frames
+PASS multiple enchant types use the icon matching the native duration's selected enchant
+PASS weapon-icon preference is respected in combat
+PASS removing an enchant hides its independent icon
+PASS only active enchant slots have visible icons
+PASS main-hand and off-hand enchant icons remain associated with their own slots
+PASS forbidden enchant frames are left alone without disabling the renderer or retrying Hide
+PASS a secret texture access result is not tested as a Lua boolean or mutated
+PASS enchant icon catches up when access returns
+PASS opting out hides the independent icon host even while an icon frame is forbidden
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -198,8 +211,18 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
+BuffTimers: Native mode stopped: [string "<python>"]:719: simulated enchant metadata failure
+PASS an update failure disables the renderer before deferred cleanup and reports once
+PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
+PASS failed-renderer cleanup waits for post-combat aura restrictions
+PASS deferred fallback restores originals and hides the icon host without touching the forbidden icon
+PASS cleanup remains silent on subsequent ticks
+PASS native mode can be re-enabled after the failure is resolved
 PASS options toggle persists disabled state without redundant status text
 PASS explicit opt-out restores originals
+PASS opting out hides independent enchant icons
+PASS opting out hides independent enchant icons
+PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
 BuffTimers: Native mode stopped: NativeAuras.lua:162: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
@@ -229,6 +252,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS expiration blinking is enabled by default in the options menu
 PASS options expose enabled native timers on supported clients
 PASS active renderer has no redundant status text
@@ -263,7 +289,17 @@ PASS blinking changes are blocked in combat while the saved disabled preference 
 PASS turning blinking back on restores the expiration pulse
 PASS native rules cover days, ceil minutes and suffixed tenths
 PASS buff dimensions and configured timer font are applied
-PASS clients without the spell-icon API retain native weapon icons
+PASS selected temporary-enchant icon is shown instead of equipped weapon texture
+PASS switching imbues in combat updates the public icon without touching restricted aura frames
+PASS multiple enchant types use the icon matching the native duration's selected enchant
+PASS weapon-icon preference is respected in combat
+PASS removing an enchant hides its independent icon
+PASS only active enchant slots have visible icons
+PASS main-hand and off-hand enchant icons remain associated with their own slots
+PASS forbidden enchant frames are left alone without disabling the renderer or retrying Hide
+PASS a secret texture access result is not tested as a Lua boolean or mutated
+PASS enchant icon catches up when access returns
+PASS opting out hides the independent icon host even while an icon frame is forbidden
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -412,8 +448,18 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
+BuffTimers: Native mode stopped: [string "<python>"]:719: simulated enchant metadata failure
+PASS an update failure disables the renderer before deferred cleanup and reports once
+PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
+PASS failed-renderer cleanup waits for post-combat aura restrictions
+PASS deferred fallback restores originals and hides the icon host without touching the forbidden icon
+PASS cleanup remains silent on subsequent ticks
+PASS native mode can be re-enabled after the failure is resolved
 PASS options toggle persists disabled state without redundant status text
 PASS explicit opt-out restores originals
+PASS opting out hides independent enchant icons
+PASS opting out hides independent enchant icons
+PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
 BuffTimers: Native mode stopped: NativeAuras.lua:162: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
