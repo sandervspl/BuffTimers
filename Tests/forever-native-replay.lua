@@ -7,6 +7,9 @@
 -- Additional failure cases: an icon/frame becoming forbidden independently of
 -- combat; secret access-check results; cleanup failing after an update error;
 -- and aura restrictions continuing after combat ends.
+-- Also: a permanent aura refreshed in place keeping its warning clock shown;
+-- an icon freezing mid-flash when a restriction starts; and a /reload while
+-- auras are already secret (for example during a PvP match).
 local function check(value, message)
     assert(value, message)
     print("PASS " .. message)
@@ -40,6 +43,10 @@ local aurasSecret = false
 local secretAccess = {}
 function issecretvalue(value) return value == secretAccess end
 C_Secrets = { ShouldAurasBeSecret = function() return aurasSecret end }
+local loggedIn = true
+function IsLoggedIn() return loggedIn end
+C_EventUtils = { IsEventValid = function(event) return event == "ADDON_RESTRICTION_STATE_CHANGED" end }
+local eventDriver, eventHandler
 local showEnchantSpellIcon = true
 local modules, ticker, root, messages = {}, nil, nil, {}
 local containers = {}
@@ -93,7 +100,9 @@ end }
 BuffTimersLibSharedMedia = { Fetch = function(_, _, name) return name .. ".ttf" end }
 GameFontNormalSmall = "native-font"
 Enum = { NumericRuleFormatRounding = { Down = 0, Up = 1 }, LuaCurveType = { Step = 0, Cosine = 2 },
-    DurationTextBindingProperty = { RemainingDuration = 0 } }
+    DurationTextBindingProperty = { RemainingDuration = 0 },
+    AddOnRestrictionType = { Combat = 0, PvPMatch = 3 },
+    AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2 } }
 AnchorUtil = { FlowLayoutAxis = { Horizontal = 0, Vertical = 1 },
     FlowDirection = { Left = 0, Right = 1, Up = 2, Down = 3 } }
 AuraContainerSortMethod = { AuraInstanceIDOnly = 8 }
@@ -178,7 +187,11 @@ local function region(restricted)
     local object = { alpha = 1, mouse = true }
     function object:CanBeAccessedInContext()
         if self.secretAccess then return secretAccess end
-        return not (self.denied or (restricted and not self.initializing and (combat or aurasSecret)))
+        -- restrictionPending models AuraContainerUtil.ApplyAccessRestrictions:
+        -- buttons created before PLAYER_LOGIN are restricted only at the first
+        -- PLAYER_ENTERING_WORLD.
+        return not (self.denied or (restricted and not self.initializing and not self.restrictionPending
+            and (combat or aurasSecret)))
     end
     local function assertAccessible(self)
         assert(not self.secretAccess and self:CanBeAccessedInContext(), "accessed forbidden display object")
@@ -202,12 +215,18 @@ local function region(restricted)
     function object:EnableMouse(enabled) self.mouse = enabled end
     function object:IsShown()
         assertAccessible(self)
+        -- CustomAuraButtonPrivateMixin:ApplyDurationCooldown clears a zero duration
+        -- only on assignment. An in-place refresh (Update mode) passes
+        -- clearIfZero=false, so a permanent aura's warning clock stays shown.
+        if self.owner.inPlaceRefresh then return mouseOn end
         return self.owner.seconds == 0 and mouseOff or mouseOn
     end
     function object:GetTextColor()
         assertAccessible(self)
-        local color = self.owner.seconds == 0 and self.lastColor
-            or self.owner.duration[2].textColor.curve:Evaluate(self.owner.seconds or 6300)
+        local curve = self.owner.duration[2].textColor.curve
+        -- After an in-place refresh the binding has sampled zero remaining time.
+        local color = self.owner.seconds == 0 and (self.owner.inPlaceRefresh and curve:Evaluate(0) or self.lastColor)
+            or curve:Evaluate(self.owner.seconds or 6300)
         self.lastColor = color
         local alpha = {}
         alphaTokens[alpha] = color[4]
@@ -246,6 +265,9 @@ local function region(restricted)
     function object:SetDurationCooldown(cooldown) self.cooldown = cooldown; cooldown.owner = self end
     function object:ClearDurationCooldown() self.cooldown = nil end
     function object:ClearDurationText() write(self, "duration") end
+    -- The frame provider updates a new button's display after restricting it,
+    -- still under the taint of the addon call that created the container.
+    function object:UpdateAuraDisplay() assertAccessible(self) end
     return object
 end
 
@@ -279,10 +301,21 @@ function CreateFrame(frameType, _, parent, template)
     end
     if frameType == "Frame" then
         if not parent then
-            return { SetScript = function(_, name, callback)
-                assert(name == "OnUpdate")
-                hoverUpdate = callback
-            end }
+            local driver = { events = {} }
+            function driver:SetScript(name, callback)
+                if name == "OnUpdate" then
+                    hoverUpdate = callback
+                else
+                    assert(name == "OnEvent")
+                    eventDriver, eventHandler = self, callback
+                end
+            end
+            function driver:RegisterEvent(event)
+                assert(C_EventUtils.IsEventValid(event), "registered an unknown event")
+                self.events[event] = true
+            end
+            function driver:UnregisterAllEvents() self.events = {} end
+            return driver
         end
         if parent == BuffFrame and not template then
             local host = region(false)
@@ -314,24 +347,48 @@ function CreateFrame(frameType, _, parent, template)
     function root:SetUnit(value) self.unit = value end
     function root:GetFrameLevel() return 1 end
     function root:SetFrameLevel(value) self.level = value end
+    -- AuraContainerCustomFrameProviderMixin:CreateFrame: initialize, restrict
+    -- (deferred to PLAYER_ENTERING_WORLD before login), then update the display.
+    local function createButton(self, initializeFrame)
+        local child = region(true)
+        child.restrictionPending = not loggedIn
+        self.children[#self.children + 1] = child
+        child.initializing = true
+        initializeFrame(child)
+        child.initializing = false
+        child:UpdateAuraDisplay()
+    end
     function root:AddAuraGroup(_, filter, options)
         self.filter, self.options = filter, options
-        for _ = 1, 2 do
-            local child = region(true)
-            self.children[#self.children + 1] = child
-            options.initializeFrame(child)
-        end
+        for _ = 1, 2 do createButton(self, options.initializeFrame) end
     end
     function root:AddItemEnchantment(_, options)
-        local child = region(true)
-        self.children[#self.children + 1] = child
-        options.initializeFrame(child)
+        createButton(self, options.initializeFrame)
     end
     for _, method in ipairs({ "SetScale", "SetFlowLayoutAnchorPoint", "SetFlowLayoutAxis", "SetFlowLayoutGrowthDirection",
         "SetAuraGroupLayout", "SetItemEnchantmentLayout", "SetFlowLayoutMaximumLineSize" }) do
         root[method] = function(self, ...) self[method .. "Args"] = { ... } end
     end
     return root
+end
+
+-- First PLAYER_ENTERING_WORLD: Blizzard applies the deferred button restrictions.
+local function enterWorld()
+    for _, container in ipairs(containers) do
+        for _, child in ipairs(container.children) do child.restrictionPending = nil end
+    end
+end
+-- ADDON_RESTRICTION_STATE_CHANGED is dispatched with Activating before the
+-- restriction is enforced, so buttons are still accessible during the handler.
+local function restrictionActivating()
+    if eventHandler and eventDriver.events.ADDON_RESTRICTION_STATE_CHANGED then
+        eventHandler(eventDriver, "ADDON_RESTRICTION_STATE_CHANGED",
+            Enum.AddOnRestrictionType.PvPMatch, Enum.AddOnRestrictionState.Activating)
+    end
+end
+-- AceAddon calls OnInitialize on ADDON_LOADED (before PLAYER_LOGIN) when defined.
+local function initialize(module)
+    if module.OnInitialize then module:OnInitialize() end
 end
 
 local bbfFixture
@@ -341,12 +398,17 @@ if BUFFTIMERS_TEST_BBF then
         setCombat = function(value) combat = value end, setSecret = function(value) aurasSecret = value end,
         tick = function() ticker() end, update = function() hoverUpdate() end,
         setMouse = function(button, value) mouseover[button] = value end,
+        restrictionActivating = restrictionActivating,
     })
 end
 dofile("NativeAuras.lua")
 dofile("Options.lua")
 modules.Config:OnInitialize()
+loggedIn = false
+initialize(modules.NativeAuras)
+loggedIn = true
 modules.NativeAuras:OnEnable()
+enterWorld()
 if bbfFixture then bbfFixture(uiOptions, modules.NativeAuras); return end
 local nativeGroup = uiOptions.args.time.args.nativeTimers
 local toggle = nativeGroup.args.enabled
@@ -390,6 +452,13 @@ child.seconds, root.children[3].seconds = 0, 0
 hoverUpdate()
 check(child.icon.alpha == 1 and child.count.alpha == 1,
     "reusing a flashing slot for a permanent buff resets artwork opacity despite stale binding color")
+-- Recasting a permanent buff (for example Battle Shout) updates it in place:
+-- the warning clock stays shown and the binding samples zero remaining time.
+child.inPlaceRefresh = true
+hoverUpdate()
+check(child.icon.alpha == 1 and child.count.alpha == 1,
+    "refreshing a permanent buff in place keeps its artwork fully opaque")
+child.inPlaceRefresh = nil
 child.seconds, root.children[3].seconds = 6300, 6300
 hoverUpdate()
 check(child.icon.alpha == 1 and child.count.alpha == 1, "refreshing during combat stops the expiration warning")
@@ -422,6 +491,16 @@ blinking.set(nil, true)
 hoverUpdate()
 check(blinking.get() and math.abs(child.icon.alpha - 0.3) < 0.000001,
     "turning blinking back on restores the expiration pulse")
+-- Once a restriction (combat, a PvP match) is enforced, warning updates stop
+-- reaching restricted buttons, so an icon mid-pulse would stay faded until it
+-- ends. Reset opacity while the Activating state still permits access.
+child.count.denied = true
+restrictionActivating()
+check(child.icon.alpha == 1 and enchantArt.alpha == 1 and math.abs(child.count.alpha - 0.3) < 0.000001,
+    "an addon restriction about to start restores full opacity on accessible warning artwork")
+child.count.denied = false
+hoverUpdate()
+check(math.abs(child.icon.alpha - 0.3) < 0.000001, "the pulse resumes wherever warning updates are still permitted")
 child.seconds, root.children[3].seconds = nil, nil
 hoverUpdate()
 check(nativeFormatter:FormatNumber(86400) == "1d" and nativeFormatter:FormatNumber(61) == "2m"
@@ -757,6 +836,49 @@ toggle.set(nil, true)
 check(not root.enabled and not BuffTimersNativeDB.enabled and legacy.alpha == 1,
     "a client returning white instead of the configured yellow fails the native color check and restores originals")
 failColorCurve = false
+-- Reload the module with the given login state at load time and aura secrecy.
+local function reload(loggedInAtLoad, secret)
+    ticker, eventDriver, eventHandler = nil, nil, nil
+    loggedIn, aurasSecret = loggedInAtLoad, secret
+    dofile("NativeAuras.lua")
+    initialize(modules.NativeAuras)
+    loggedIn = true
+    modules.NativeAuras:OnEnable()
+end
+-- /reload during a PvP match: auras are already secret on PLAYER_LOGIN.
+BuffTimersNativeDB.enabled = true
+local before = #containers
+reload(false, true)
+local reloadedRoot, reloadedHover = containers[before + 1], containers[before + 2]
+check(reloadedRoot and reloadedRoot.enabled and reloadedHover and reloadedHover.enabled
+    and modules.NativeAuras:IsNativeActive() and legacy.alpha == 0 and nativeGroup.args.status.hidden(),
+    "a reload while auras are secret configures the containers created during addon loading")
+local reloadedChild = reloadedRoot.children[1]
+check(reloadedChild.icon and reloadedChild.SetSizeArgs[1] == (BuffFrame.AuraContainer.isHorizontal and 30 or 60)
+    and reloadedChild.duration[2].textFormatter:FormatNumber(6300) == "1:45:00",
+    "buttons created during addon loading receive the full profile configuration at login")
+enterWorld()
+profile.font_size = 23
+ticker()
+check(reloadedChild.duration[1].SetFontArgs[2] ~= 23 and modules.NativeAuras:IsNativeActive(),
+    "after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access")
+aurasSecret = false
+ticker()
+check(reloadedChild.duration[1].SetFontArgs[2] == 23, "deferred reconfiguration applies when aura access returns")
+modules.NativeAuras:SetNativeEnabled(false)
+-- A container created after login is restricted before addon code could
+-- configure it, so secret auras still defer that setup.
+BuffTimersNativeDB.enabled = true
+before = #containers
+reload(true, true)
+check(#containers == before and not modules.NativeAuras:IsNativeActive() and legacy.alpha == 1
+    and BuffTimersNativeDB.enabled and nativeGroup.args.status.name():find("resume", 1, true),
+    "without containers from addon loading, secret auras defer setup without touching restricted buttons")
+aurasSecret = false
+ticker()
+check(#containers == before + 2 and modules.NativeAuras:IsNativeActive() and legacy.alpha == 0,
+    "setup completes once aura access returns")
+modules.NativeAuras:SetNativeEnabled(false)
 blinking.set(nil, false)
 dofile("NativeAuras.lua")
 modules.NativeAuras:OnEnable()

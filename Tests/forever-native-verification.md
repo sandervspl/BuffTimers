@@ -553,3 +553,79 @@ Inspected `live` `ab5cb850a3f6` then `forever` `3d8abb1da73a`:
 `Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua` (`IsAddOnLoaded`),
 `Blizzard_BuffFrame/BuffFrame.lua` (player buff order and `auraFrames`), and
 `Blizzard_AuraContainer/Blizzard_CustomAuraContainer.lua`.
+
+## Permanent buff opacity and restricted reloads
+
+A Forever player reported translucent buffs in the replacement renderer: Battle
+Shout, paladin blessings and Trueshot Aura (no timer) looked faded, while other
+permanent buffs stayed solid. Recasting Battle Shout reproduced it. Separately, a
+`/reload` during an Alterac Valley match brought back Blizzard's original buttons
+(skinned by ShestakUI) instead of the replacement renderer.
+
+Faded permanent icons measured about 47% opacity in the player's screenshots.
+That matches the warning curve's first sample: at zero remaining time the
+waveform gives 0.65 + 0.35 cos(31π / 0.75) = 0.475. Blizzard clears the warning
+clock of a zero-duration aura only on assignment. An in-place refresh calls
+`ApplyDurationCooldown` in Update mode with `clearIfZero = false`, so the clock
+stays shown and `UpdateWarnings` treats the permanent aura as timed. Its binding
+has sampled zero, so the icon receives 0.475. Buffs that were never refreshed
+after assignment stay opaque, which is why only some icons faded.
+
+The color curve now starts with an opaque point at zero and samples the
+waveform from 1/8 second (1 + 247 + up to 3 points, unchanged at 251). The self-check
+also verifies the zero point. A timed aura's final 1/8 second is no longer dimmed.
+
+Warning updates skip native buttons whenever an access check fails, so an icon
+that is mid-pulse when combat or a PvP match begins keeps that opacity until the
+restriction ends; aura slots reused during the restriction inherit it. The
+player's screenshots showed timed buffs with full-opacity timers on faded icons.
+The renderer now handles `ADDON_RESTRICTION_STATE_CHANGED`: in the Activating
+state, which is dispatched before the restriction is enforced, it resets
+accessible warning artwork (standalone and BBF) to full opacity.
+
+Native configuration waited for `C_Secrets.ShouldAurasBeSecret()` to end, which
+lasts for an entire PvP match, so after a reload Blizzard's buttons stayed
+visible until the match ended. `AuraContainerUtil.ApplyAccessRestrictions` defers
+restrictions on buttons created before PLAYER_LOGIN until the first
+PLAYER_ENTERING_WORLD, so addons can configure them during login. The standalone
+containers are now created in `OnInitialize` (when native mode is enabled, the
+APIs exist, the player is not yet logged in and BetterBlizzFrames is not loaded),
+and their buttons are configured by the first `Refresh` instead of during
+initialization. While auras are secret, configuration is allowed only if every
+native object it touches still reports access and no BBF host exists. A
+container that would be created while auras are secret after login is still
+deferred, because its buttons would be restricted before addon code could
+finish configuring them.
+
+The lifecycle replay now models deferred restrictions for buttons created before
+login, the provider's display update after restriction, the in-place refresh
+(`IsShown` stays true and the binding samples zero), and the restriction event.
+The previous runtime fails three new checks: the in-place refresh fades the icon,
+the Activating state leaves the pulse in place, and a reload while auras are
+secret creates no containers. The updated runtime passes the native and BBF
+replays for 120107 and 16001, early/late BBF ownership and byte-rounded colors,
+plus Busted, the text-style, combat-color and upstream duration replays.
+
+In-game checks on Forever: with blinking enabled, recast Battle Shout (or have a
+paladin re-bless you) outside combat and confirm the icon stays solid. Let a
+timed buff drop below 31 seconds, then enter combat and confirm the icon stays
+fully opaque during combat. In a battleground after the gates open, run
+`/reload` and confirm the replacement renderer returns with its timers. The
+reporter tested these changes on Forever (as a patched v2.5.1 package) and
+confirmed the fix.
+
+Inspected `live` `b74298639431` then `forever` `d9c22e32cb24` sequentially:
+`Blizzard_AuraContainer/Blizzard_CustomAuraButton.lua` (`ApplyDurationCooldown`
+clears zero durations only outside Update mode; `ApplyDurationText` disables the
+binding for zero durations), `Blizzard_AuraContainerFrameProviders.lua`
+(initialization, then restriction, then `UpdateAuraDisplay`),
+`Blizzard_AuraContainerUtil.lua` (`ApplyAccessRestrictions` deferral until
+PLAYER_ENTERING_WORLD), `Blizzard_CustomAuraContainer.lua` (frame batches created
+by `AddAuraGroup`), `Blizzard_ManagedAuraContainer.lua` (`UpdateAllAuras` only
+marks the container dirty), `Blizzard_AuraContainerShared.lua` (restriction
+flags), and generated `RestrictedActionsDocumentation.lua`,
+`RestrictedActionsConstantsDocumentation.lua` (`ADDON_RESTRICTION_STATE_CHANGED`,
+Activating, PvPMatch), `SimpleFrameScriptObjectConstantsDocumentation.lua`
+(`DenyTaintedAccessWhenAurasAreSecret`) and `EventUtilsDocumentation.lua`
+(`IsEventValid`). These files match between the two snapshots except for one
+unrelated status-bar aspect in `Blizzard_CustomAuraButton.lua`.

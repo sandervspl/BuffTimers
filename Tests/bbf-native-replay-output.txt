@@ -20,6 +20,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -72,6 +73,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -110,6 +112,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -162,6 +165,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -200,6 +204,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -252,6 +257,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -290,6 +296,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
@@ -342,6 +349,7 @@ PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
+PASS an addon restriction about to start restores full opacity on BBF warning artwork
 PASS BBF detailed hover swaps compact/countdown text without a background during combat
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
