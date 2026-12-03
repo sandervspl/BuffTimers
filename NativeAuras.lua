@@ -44,6 +44,21 @@ local function AurasSecret()
     return C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret()
 end
 
+local function AddOnLoaded(name)
+    return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(name)
+end
+
+local function ResetAlpha(regions)
+    for _, region in ipairs(regions) do
+        if CanAccess(region) then region:SetAlpha(1) end
+    end
+end
+
+local function InitializeSavedVariables()
+    BuffTimersNativeDB = BuffTimersNativeDB or {}
+    if BuffTimersNativeDB.enabled == nil then BuffTimersNativeDB.enabled = true end
+end
+
 -- AuraContainerUtil.ApplyAccessRestrictions restricts buttons created before
 -- PLAYER_LOGIN only at the first PLAYER_ENTERING_WORLD. Until then they can be
 -- configured even if auras are already secret, for example after a /reload
@@ -390,7 +405,7 @@ RestoreBBF = function()
             end
             -- Force BBF's own style pass to restore its timer color binding.
             button.bbfDurationCurve = nil
-            for _, region in ipairs(entry.art) do if CanAccess(region) then region:SetAlpha(1) end end
+            ResetAlpha(entry.art)
             entry.managed, entry.config = false, nil
         elseif entry.managed then
             pending = true
@@ -614,17 +629,9 @@ end
 -- enforced, so full opacity can still be restored then.
 local function ResetWarningArt()
     if not active then return end
-    for _, entry in ipairs(buttons) do
-        for _, region in ipairs(entry.warningArt) do
-            if CanAccess(region) then region:SetAlpha(1) end
-        end
-    end
+    for _, entry in ipairs(buttons) do ResetAlpha(entry.warningArt) end
     for _, entry in pairs(bbfEntries) do
-        if entry.managed then
-            for _, region in ipairs(entry.art) do
-                if CanAccess(region) then region:SetAlpha(1) end
-            end
-        end
+        if entry.managed then ResetAlpha(entry.art) end
     end
 end
 
@@ -658,6 +665,15 @@ local function CreateNativeContainer(hover)
         container:AddItemEnchantment(slot, { initializeFrame = function(button) InitializeButton(button, slot, hover, container) end })
     end
     return container
+end
+
+local function ContainersMissing(profile)
+    return not root or (profile.detailed_time_on_hover and not hoverRoot)
+end
+
+local function EnsureContainers(profile)
+    if not root then root = CreateNativeContainer(false) end
+    if profile.detailed_time_on_hover and not hoverRoot then hoverRoot = CreateNativeContainer(true) end
 end
 
 local function ConfigureContainer(container, layout)
@@ -708,7 +724,7 @@ end
 local function UnsupportedReason()
     -- BlizzBuffsFacade adds Blizzard's original BuffFrame.auraFrames to Masque.
     -- Native mode hides those buttons, which would hide every Masque skin.
-    if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("BlizzBuffsFacade") then
+    if AddOnLoaded("BlizzBuffsFacade") then
         return "BlizzBuffsFacade skins Blizzard's buff buttons. Using the existing renderer so its skins stay visible."
     end
     if InputUtil.IsGamepadUIEnabled() then
@@ -753,7 +769,7 @@ local function Refresh()
     parts[#parts + 1] = tostring(host ~= nil)
     local signature = table.concat(parts, ":")
     if active and applied == signature and not host then return end
-    if not host and AurasSecret() and (not root or (profile.detailed_time_on_hover and not hoverRoot)) then
+    if not host and AurasSecret() and ContainersMissing(profile) then
         -- A container created now would have its buttons restricted right after
         -- initialization, before this code could finish configuring them.
         return
@@ -779,8 +795,7 @@ local function Refresh()
         applied = signature
         return
     end
-    if not root then root = CreateNativeContainer(false) end
-    if profile.detailed_time_on_hover and not hoverRoot then hoverRoot = CreateNativeContainer(true) end
+    EnsureContainers(profile)
     -- Never index frames by aura order or transplant adopted FontStrings.
     for _, entry in ipairs(buttons) do Configure(entry) end
     ConfigureContainer(root, layout)
@@ -870,24 +885,21 @@ local function NativeAPIsAvailable()
 end
 
 function Native:OnInitialize()
-    BuffTimersNativeDB = BuffTimersNativeDB or {}
-    if BuffTimersNativeDB.enabled == nil then BuffTimersNativeDB.enabled = true end
+    InitializeSavedVariables()
     -- Create the standalone containers while the addon loads, so their buttons
     -- are only restricted from the first PLAYER_ENTERING_WORLD. That lets Refresh
     -- configure them on PLAYER_LOGIN even if auras are already secret (a /reload
     -- during a PvP match). They stay disabled until Refresh enables them. BBF
     -- keeps its own player buff host, so nothing is created for it.
     if not BuffTimersNativeDB.enabled or IsLoggedIn() or not NativeAPIsAvailable() or BBFHost()
-        or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("BetterBlizzFrames")) then
+        or AddOnLoaded("BetterBlizzFrames") then
         return
     end
-    root = CreateNativeContainer(false)
-    if BuffTimers.db.profile.detailed_time_on_hover then hoverRoot = CreateNativeContainer(true) end
+    EnsureContainers(BuffTimers.db.profile)
 end
 
 function Native:OnEnable()
-    BuffTimersNativeDB = BuffTimersNativeDB or {}
-    if BuffTimersNativeDB.enabled == nil then BuffTimersNativeDB.enabled = true end
+    InitializeSavedVariables()
     if not NativeAPIsAvailable() then
         if BuffTimersNativeDB.enabled then Message(self:GetStatus()) end
         return

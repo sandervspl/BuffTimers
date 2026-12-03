@@ -836,15 +836,19 @@ toggle.set(nil, true)
 check(not root.enabled and not BuffTimersNativeDB.enabled and legacy.alpha == 1,
     "a client returning white instead of the configured yellow fails the native color check and restores originals")
 failColorCurve = false
+-- Reload the module with the given login state at load time and aura secrecy.
+local function reload(loggedInAtLoad, secret)
+    ticker, eventDriver, eventHandler = nil, nil, nil
+    loggedIn, aurasSecret = loggedInAtLoad, secret
+    dofile("NativeAuras.lua")
+    initialize(modules.NativeAuras)
+    loggedIn = true
+    modules.NativeAuras:OnEnable()
+end
 -- /reload during a PvP match: auras are already secret on PLAYER_LOGIN.
 BuffTimersNativeDB.enabled = true
 local before = #containers
-ticker, eventDriver, eventHandler = nil, nil, nil
-loggedIn, aurasSecret = false, true
-dofile("NativeAuras.lua")
-initialize(modules.NativeAuras)
-loggedIn = true
-modules.NativeAuras:OnEnable()
+reload(false, true)
 local reloadedRoot, reloadedHover = containers[before + 1], containers[before + 2]
 check(reloadedRoot and reloadedRoot.enabled and reloadedHover and reloadedHover.enabled
     and modules.NativeAuras:IsNativeActive() and legacy.alpha == 0 and nativeGroup.args.status.hidden(),
@@ -866,11 +870,7 @@ modules.NativeAuras:SetNativeEnabled(false)
 -- configure it, so secret auras still defer that setup.
 BuffTimersNativeDB.enabled = true
 before = #containers
-ticker, eventDriver, eventHandler = nil, nil, nil
-loggedIn, aurasSecret = true, true
-dofile("NativeAuras.lua")
-initialize(modules.NativeAuras)
-modules.NativeAuras:OnEnable()
+reload(true, true)
 check(#containers == before and not modules.NativeAuras:IsNativeActive() and legacy.alpha == 1
     and BuffTimersNativeDB.enabled and nativeGroup.args.status.name():find("resume", 1, true),
     "without containers from addon loading, secret auras defer setup without touching restricted buttons")
