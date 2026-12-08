@@ -25,6 +25,15 @@ local function BBFHost()
         and container.GetAuraGroupFrameCount and container.GetAuraGroupFrame and host or nil
 end
 
+-- BBF replaces Blizzard's player DebuffFrame buttons with a second native host.
+-- Without BBF the existing renderer formats those debuffs, so format BBF's too.
+local function BBFDebuffHost()
+    local host = BBF and BBF.auraHosts and BBF.auraHosts.playerDebuffs
+    local container = host and host.debuffs
+    return host and DebuffFrame and host.frame == DebuffFrame and container and container.bbfStyles
+        and container.GetAuraGroupFrameCount and container.GetAuraGroupFrame and host or nil
+end
+
 -- Failure cases: unsupported profiles silently losing features; private/debuff
 -- anchors being hidden; incorrect growth/stride/scale; stale cached durations;
 -- restricted frame access in combat; profile changes during combat; and errors
@@ -425,19 +434,24 @@ RefreshBBF = function()
     if not host or not current or not BuffTimersNativeDB.enabled then return end
     bbfActive = true
     local seen = {}
-    for _, key in ipairs({ "buffs", "blockTop", "blockBottom", "filtered" }) do
-        local container = host[key]
-        if container and not seen[container] and container.bbfStyles then
-            seen[container] = true
-            HookBBFContainer(container, host)
-            for group, style in pairs(container.bbfStyles) do
-                for i = 1, container:GetAuraGroupFrameCount(group) do
-                    local button = container:GetAuraGroupFrame(group, i)
-                    if button and CanAccess(button) then ConfigureBBFButton(button, style) end
+    local function configureContainers(auraHost, keys)
+        for _, key in ipairs(keys) do
+            local container = auraHost[key]
+            if container and not seen[container] and container.bbfStyles then
+                seen[container] = true
+                HookBBFContainer(container, auraHost)
+                for group, style in pairs(container.bbfStyles) do
+                    for i = 1, container:GetAuraGroupFrameCount(group) do
+                        local button = container:GetAuraGroupFrame(group, i)
+                        if button and CanAccess(button) then ConfigureBBFButton(button, style) end
+                    end
                 end
             end
         end
     end
+    configureContainers(host, { "buffs", "blockTop", "blockBottom", "filtered" })
+    local debuffHost = BBFDebuffHost()
+    if debuffHost then configureContainers(debuffHost, { "debuffs", "blockTop", "blockBottom" }) end
     for _, button in ipairs(host.enchantButtons or {}) do
         if CanAccess(button) then ConfigureBBFButton(button, host.enchantStyle) end
     end

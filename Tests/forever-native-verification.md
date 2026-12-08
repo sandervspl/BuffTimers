@@ -629,3 +629,30 @@ Activating, PvPMatch), `SimpleFrameScriptObjectConstantsDocumentation.lua`
 (`DenyTaintedAccessWhenAurasAreSecret`) and `EventUtilsDocumentation.lua`
 (`IsEventValid`). These files match between the two snapshots except for one
 unrelated status-bar aspect in `Blizzard_CustomAuraButton.lua`.
+
+## BBF player debuff timers
+
+Reported on CurseForge (comment 100076285): with BetterBlizzFrames enabled,
+player debuff timers kept BBF's default format. BBF replaces Blizzard's player
+`DebuffFrame` buttons with a second native host, `BBF.auraHosts.playerDebuffs`
+(`CreatePlayerHost("playerDebuffs", DebuffFrame, true)` in BBF `forever` and
+`retail` `modules/auras.lua`, Bodify/BetterBlizzFrames `0668d39`). BuffTimers
+only adapted `playerBuffs`. Without BBF, the existing renderer already formats
+Blizzard's `DebuffFrame` buttons, so BBF users lost debuff formatting.
+
+BBF builds player debuff buttons with the same player style as buffs
+(`bbfTextLayer`, `bbfTimer` and `SetDurationText` with the style duration
+curve), so the existing per-button adapter applies unchanged. Refresh now also
+configures and hooks the `playerDebuffs` container when its host frame is
+`DebuffFrame`. Target and focus aura timers stay BBF's.
+
+The BBF fixture now models the real `playerDebuffs` host (one harmful container
+that is also `blockTop`/`blockBottom`) and checks formatting, profile changes,
+combat-allocated debuff buttons, and opt-out restoration. Native replay:
+1156 PASS; BBF replay: 408 PASS (all Retail/Forever, color-precision and
+early/late BBF combinations).
+
+Inspected `live` `b742986` (12.1.7.71240) and `forever` `e52e9b1`
+(1.60.1.71309): `Blizzard_BuffFrame/BuffFrame.xml` (`DebuffFrame`) and
+`Blizzard_AuraContainer/Blizzard_CustomAuraButton.lua` (`SetDurationText`).
+Not tested in-game with BBF.
