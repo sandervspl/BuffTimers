@@ -114,11 +114,20 @@ return function(ctx)
     players = { first, important, hidden }
     local nativeEnchant, imbue = button(false), button(true)
     players[#players + 1], players[#players + 2] = nativeEnchant, imbue
-    local target, debuff = button(false), button(false)
+    local target = button(false)
+    -- CreatePlayerHost("playerDebuffs", DebuffFrame, true): one harmful container
+    -- that is also blockTop/blockBottom, with no enchant or filtered containers.
+    DebuffFrame = DebuffFrame or region(false)
+    local debuffs = container()
+    local debuff = button(false)
+    debuffs.bbfStyles, debuffs.groups = { normal = styles.normal }, { normal = { debuff } }
+    debuffs.filters = { normal = "HARMFUL|!IMPORTANT" }
+    players[#players + 1] = debuff
     local host = { frame = BuffFrame, isPlayer = true, buffs = buffs, blockTop = buffs, blockBottom = buffs,
         filtered = filtered, enchantStyle = styles.normal, enchantButtons = { nativeEnchant },
         imbueHolder = { bbfButtons = { imbue } } }
-    local api = { auraHosts = { playerBuffs = host, target = { buffs = target }, playerDebuffs = { debuffs = debuff } } }
+    local debuffHost = { frame = DebuffFrame, isPlayer = true, debuffs = debuffs, blockTop = debuffs, blockBottom = debuffs }
+    local api = { auraHosts = { playerBuffs = host, target = { buffs = target }, playerDebuffs = debuffHost } }
     function api.RestyleAuraButtons()
         for _, b in ipairs(all) do styleButton(b, b.style) end
     end
@@ -144,20 +153,24 @@ return function(ctx)
         check(buffs.filters.normal == "HELPFUL|!IMPORTANT" and buffs.filters.important == "HELPFUL|IMPORTANT"
             and first.bbfIcon.mask == "BBF Masque skin" and first.SetSizeArgs[1] == 30,
             "BBF filters, skin and icon layout remain intact")
-        check(target.duration[2].textFormatter == defaultFormatter and debuff.duration[2].textFormatter == defaultFormatter,
-            "target and player debuff timers are not overridden")
+        check(target.duration[2].textFormatter == defaultFormatter, "target aura timers are not overridden")
+        check(debuff.duration[2].textFormatter:FormatNumber(6300) == "105m" and debuffs.filters.normal == "HARMFUL|!IMPORTANT",
+            "BBF player debuff timers receive BuffTimers formatting and keep their filter")
         check(imbue.duration[2].textFormatter:FormatNumber(6300) == "105m"
             and nativeEnchant.duration[2].textFormatter:FormatNumber(6300) == "105m",
             "BBF native enchant slots and separate imbue bindings both use BuffTimers")
         ctx.profile.time_stamp = "hm"
         ctx.profile.detailed_time_on_hover = true
         ctx.tick()
-        check(first.duration[2].textFormatter:FormatNumber(6300) == "1:45h", "BBF timer format follows profile changes")
+        check(first.duration[2].textFormatter:FormatNumber(6300) == "1:45h"
+            and debuff.duration[2].textFormatter:FormatNumber(6300) == "1:45h", "BBF timer format follows profile changes")
         check(first.cooldown.formatter:FormatNumber(6300) == "01:45:00"
             and important.bbfCooldown.SetDrawSwipeValue == true,
             "detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe")
         buffs.bbfStyles.extra = styles.normal
         buffs:AddAuraGroup("extra", "HELPFUL|RAID", { initializeFrame = function(b) b.fixtureInitialized = true end })
+        debuffs.bbfStyles.extra = styles.normal
+        debuffs:AddAuraGroup("extra", "HARMFUL|RAID", { initializeFrame = function(b) b.fixtureInitialized = true end })
         ctx.setCombat(true)
         first.seconds, imbue.seconds = 30.25, 30.25
         ctx.update()
@@ -182,6 +195,10 @@ return function(ctx)
         check(extra.fixtureInitialized and buffs.filters.extra == "HELPFUL|RAID"
             and extra.duration[2].textFormatter:FormatNumber(6300) == "1:45h",
             "new combat-allocated BBF buttons preserve the filter and original initialization callback")
+        local extraDebuff = debuffs:AllocateButton("extra")
+        check(extraDebuff.fixtureInitialized and debuffs.filters.extra == "HARMFUL|RAID"
+            and extraDebuff.duration[2].textFormatter:FormatNumber(6300) == "1:45h",
+            "new combat-allocated BBF player debuff buttons receive BuffTimers formatting")
         api.AnchorPlayerAuraContainer(host)
         check(imbue.duration[2].textFormatter:FormatNumber(6300) == "1:45h" and imbue.bbfTimer.SetFontArgs[2] == 10,
             "BBF weapon-enchant restyles during combat retain cached BuffTimers settings")
@@ -213,6 +230,8 @@ return function(ctx)
         check(not native:IsNativeActive() and first.duration[2].textFormatter == defaultFormatter
             and imbue.duration[2].textFormatter == defaultFormatter and first.bbfTimer.SetFontArgs[1] == "bbf.ttf",
             "opt-out restores BBF's native formatter, imbue binding and font")
+        check(debuff.duration[2].textFormatter == defaultFormatter and debuff.bbfTimer.SetFontArgs[1] == "bbf.ttf",
+            "opt-out restores BBF's player debuff formatter and font")
         check(not first.cooldown and important.bbfCooldown:GetHideCountdownNumbers(),
             "opt-out removes owned countdown channels and restores BBF countdown visibility")
         toggle.set(nil, true)
