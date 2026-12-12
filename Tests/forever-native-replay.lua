@@ -179,7 +179,7 @@ C_StringUtil = { CreateNumericRuleFormatter = function()
     }
 end }
 
-local hoverUpdate
+local hoverUpdate, hoverScript
 local mouseover = {}
 local mouseOn, mouseOff = {}, {}
 local alphaTokens = {}
@@ -304,7 +304,9 @@ function CreateFrame(frameType, _, parent, template)
             local driver = { events = {} }
             function driver:SetScript(name, callback)
                 if name == "OnUpdate" then
-                    hoverUpdate = callback
+                    -- hoverUpdate() stands for a frame long enough to refresh; hoverScript gets real frame times.
+                    hoverScript = callback
+                    hoverUpdate = callback and function() callback(self, 1) end
                 else
                     assert(name == "OnEvent")
                     eventDriver, eventHandler = self, callback
@@ -462,6 +464,14 @@ child.inPlaceRefresh = nil
 child.seconds, root.children[3].seconds = 6300, 6300
 hoverUpdate()
 check(child.icon.alpha == 1 and child.count.alpha == 1, "refreshing during combat stops the expiration warning")
+-- The warning art is refreshed about 30 times a second, not on every rendered frame.
+child.seconds = 30.25
+hoverScript(nil, 0.001)
+check(child.icon.alpha == 1, "a frame shorter than the refresh interval leaves the warning artwork alone")
+hoverScript(nil, 0.04)
+check(math.abs(child.icon.alpha - 0.3) < 0.000001, "the warning artwork updates once the refresh interval has passed")
+child.seconds = 6300
+hoverUpdate()
 child.seconds = 30.25
 child.icon.denied = true
 hoverUpdate()

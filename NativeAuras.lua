@@ -17,6 +17,9 @@ local suppressingAlpha = false
 local bbfEntries = setmetatable({}, { __mode = "k" })
 local bbfActive, bbfBusy, bbfHooked = false, false, false
 local RestoreBBF, RefreshBBF, SafeRefresh
+-- Warning flashes and the hover swap are refreshed this often instead of on every
+-- rendered frame: each refresh walks every buff button.
+local VISUAL_INTERVAL = 1 / 30
 
 local function BBFHost()
     local host = BBF and BBF.auraHosts and BBF.auraHosts.playerBuffs
@@ -922,7 +925,13 @@ function Native:OnEnable()
         end
     end
     hoverDriver = CreateFrame("Frame")
-    hoverDriver:SetScript("OnUpdate", function() UpdateBBFVisuals(); UpdateWarnings(); UpdateHover() end)
+    local sinceVisuals = VISUAL_INTERVAL
+    hoverDriver:SetScript("OnUpdate", function(_, elapsed)
+        sinceVisuals = sinceVisuals + (elapsed or 0)
+        if sinceVisuals < VISUAL_INTERVAL then return end
+        sinceVisuals = 0
+        UpdateBBFVisuals(); UpdateWarnings(); UpdateHover()
+    end)
     if Enum.AddOnRestrictionState and C_EventUtils and C_EventUtils.IsEventValid
         and C_EventUtils.IsEventValid("ADDON_RESTRICTION_STATE_CHANGED") then
         hoverDriver:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
