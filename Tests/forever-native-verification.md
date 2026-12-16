@@ -251,6 +251,31 @@ access check is denied or secret, the last icon is retained until access returns
 Clients without the spell-icon API retain the existing native inventory icon.
 No buff ordering changes are included.
 
+### Several enchants on one weapon
+
+Forever allows an imbue and a temporary enchant (for example Frostbrand Weapon
+plus Wizard Oil) on the same weapon. The stock BuffFrame shows one button per
+entry of `C_Item.GetWeaponEnchantInfo(slot)`, but the native container has one
+item-enchantment cell per slot, filled from
+`C_PaperDollInfo.GetTemporaryEnchantmentInfo`, which prefers imbues. The other
+enchant was therefore missing from the replacement renderer.
+
+The item-enchantment layout no longer fixes the element size, so the flow
+layout uses each native enchant button's own size
+(`CustomAuraContainerFlowLayoutMixin:GetElementSize`). A slot with N enchants
+gets a button N cells long along the flow axis; the native icon, timer and
+hover region sit in its first cell. Each further enchant is drawn in an
+addon-owned cell anchored one cell further along the flow, with its own icon,
+border, charges, timer, expiration warning, detailed hover time and weapon
+tooltip. These timers use the same formatter and color curve as the native
+bindings, fed with the public enchant time. Right-click does not cancel them:
+the secure cancel action can only cancel the weapon's primary enchant.
+
+Resizing native buttons is configuration, so it follows the same rules as
+other settings and waits for combat or aura restrictions to end. Until then
+an extra enchant that does not fit stays hidden, and a cell that is no longer
+needed stays wide.
+
 The replay covers spell-icon preference on/off, re-imbuing during combat, two
 active enchant types with one preferred duration, enchant removal, dual wield,
 inactive slots, opt-out cleanup and the client without this API. The output is
