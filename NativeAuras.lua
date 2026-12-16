@@ -13,6 +13,10 @@ local originalsHidden = false
 local available = false
 local buttons = {}
 local enchantIcons = {}
+-- Per weapon slot. The native container shows one enchant per slot (imbues win),
+-- so further enchants on the same weapon (Forever: an imbue plus an oil) are
+-- drawn in addon-owned cells. The native cell is widened to make room for them.
+local enchantSlots = {}
 local suppressingAlpha = false
 local bbfEntries = setmetatable({}, { __mode = "k" })
 local bbfActive, bbfBusy, bbfHooked = false, false, false
@@ -41,6 +45,10 @@ local function CanAccess(object)
     local allowed = object:CanBeAccessedInContext()
     -- Security accessors may themselves return a secret. Never branch on it.
     return not (issecretvalue and issecretvalue(allowed)) and allowed
+end
+
+local function Secret(value)
+    return issecretvalue and issecretvalue(value)
 end
 
 local function AurasSecret()
@@ -72,7 +80,7 @@ local function NativeObjectsAccessible()
     if (hoverRoot and not CanAccess(hoverRoot)) or (enchantHost and not CanAccess(enchantHost)) then return false end
     for _, entry in ipairs(buttons) do
         if not (CanAccess(entry.button) and CanAccess(entry.textFrame) and CanAccess(entry.text)
-            and CanAccess(entry.icon)) then
+            and CanAccess(entry.icon) and (not entry.cell or CanAccess(entry.cell))) then
             return false
         end
     end
@@ -497,12 +505,20 @@ local function UpdateBBFVisuals()
     end
 end
 
-local function Configure(entry)
-    local config, button, icon, text = current, entry.button, entry.icon, entry.text
-    entry.textFrame:SetAlpha(entry.hover and 0 or 1)
-    button:SetSize(config.width, config.height)
-    icon:ClearAllPoints()
-    icon:SetPoint(config.iconPoint, button, config.iconPoint)
+-- Size of a native enchant cell holding `count` enchants, along the flow axis.
+local function EnchantSpanSize(count)
+    local extra = (count or 1) - 1
+    return current.width + math.abs(current.stepX) * extra, current.height + math.abs(current.stepY) * extra
+end
+
+local function EnchantLayout()
+    -- No fixed element size: each native enchant cell is sized to its enchants.
+    local padding = current.padding
+    return { elementSpacing = padding, lineSpacing = padding, groupSpacing = padding }
+end
+
+local function StyleTimerText(text, base, icon)
+    local config = current
     text:ClearAllPoints()
     if config.profile.customize_text then
         local profile = config.profile
@@ -510,11 +526,27 @@ local function Configure(entry)
         if outline == "THICK" then outline = "THICKOUTLINE" end
         text:SetFont(BuffTimersLibSharedMedia:Fetch("font", profile.font), profile.font_size,
             outline ~= "" and outline or nil)
-        text:SetPoint("BOTTOM", button, "TOP", 0, profile.vertical_position)
+        text:SetPoint("BOTTOM", base, "TOP", 0, profile.vertical_position)
     else
         text:SetFontObject(GameFontNormalSmall)
         text:SetPoint(config.durationPoint, icon, config.durationRelativePoint)
     end
+end
+
+local function Configure(entry)
+    local config, button, icon, text = current, entry.button, entry.icon, entry.text
+    -- Enchant buttons can span several cells; their own art uses the first one.
+    local base = entry.cell or button
+    entry.textFrame:SetAlpha(entry.hover and 0 or 1)
+    if entry.cell then
+        entry.cell:SetSize(config.width, config.height)
+        entry.cell:ClearAllPoints()
+        entry.cell:SetPoint(config.cellPoint, button, config.cellPoint)
+    end
+    button:SetSize(EnchantSpanSize(entry.state and entry.state.span))
+    icon:ClearAllPoints()
+    icon:SetPoint(config.iconPoint, base, config.iconPoint)
+    StyleTimerText(text, base, icon)
     if not entry.hover or (config.showDurations and config.profile.detailed_time_on_hover) then
         -- Keep the compact binding alive when timer numbers are hidden: its
         -- native color alpha also drives expiration flashing for the icon.
@@ -529,14 +561,40 @@ local function Configure(entry)
     end
 end
 
+local function EnchantSlotState(enchant)
+    if not (enchant and C_Item and C_Item.GetWeaponEnchantInfo and C_PaperDollInfo
+        and C_PaperDollInfo.GetTemporaryEnchantmentInfo and AuraContainerItemEnchantmentToInventorySlot
+        and Enum.WeaponSlot) then
+        return nil
+    end
+    local state = enchantSlots[enchant]
+    if not state then
+        local weaponSlots = {
+            [AuraContainerItemEnchantmentSlot.MainHand] = Enum.WeaponSlot.MainHand,
+            [AuraContainerItemEnchantmentSlot.OffHand] = Enum.WeaponSlot.OffHand,
+            [AuraContainerItemEnchantmentSlot.Ranged] = Enum.WeaponSlot.Ranged,
+        }
+        -- span: cells the native buttons currently occupy; want: cells needed.
+        state = { span = 1, want = 1, entries = {}, extras = {},
+            inventorySlot = AuraContainerItemEnchantmentToInventorySlot[enchant], weaponSlot = weaponSlots[enchant] }
+        enchantSlots[enchant] = state
+    end
+    return state
+end
+
 local function InitializeButton(button, enchant, hover, container)
     local icon = button:CreateTexture(nil, "BACKGROUND")
     local warningArt = {}
     icon:SetSize(30, 30)
+    local state = EnchantSlotState(enchant)
+    local cell
+    if state then
+        -- The first cell of a native enchant button that may be widened.
+        cell = CreateFrame("Frame", nil, button,
+            "DisableUntrustedScriptsTemplate,DisableUntrustedLayoutScriptsTemplate")
+    end
     if not hover then
-        if enchant and C_Item and C_Item.GetWeaponEnchantInfo and C_PaperDollInfo
-            and C_PaperDollInfo.GetTemporaryEnchantmentInfo and AuraContainerItemEnchantmentToInventorySlot
-            and Enum.WeaponSlot then
+        if state then
             -- Keep this icon addon-owned: fixed enchant information is public,
             -- while adopted native aura regions become inaccessible in combat.
             -- Anchoring to the native icon proxy follows its secret layout
@@ -549,13 +607,8 @@ local function InitializeButton(button, enchant, hover, container)
             warningArt[#warningArt + 1] = image
             image:SetAllPoints()
             frame:Hide()
-            local weaponSlots = {
-                [AuraContainerItemEnchantmentSlot.MainHand] = Enum.WeaponSlot.MainHand,
-                [AuraContainerItemEnchantmentSlot.OffHand] = Enum.WeaponSlot.OffHand,
-                [AuraContainerItemEnchantmentSlot.Ranged] = Enum.WeaponSlot.Ranged,
-            }
-            enchantIcons[#enchantIcons + 1] = { frame = frame, texture = image,
-                inventorySlot = AuraContainerItemEnchantmentToInventorySlot[enchant], weaponSlot = weaponSlots[enchant] }
+            enchantIcons[#enchantIcons + 1] = { frame = frame, texture = image, state = state,
+                inventorySlot = state.inventorySlot, weaponSlot = state.weaponSlot }
         else
             button:SetIcon(icon)
             warningArt[#warningArt + 1] = icon
@@ -575,7 +628,7 @@ local function InitializeButton(button, enchant, hover, container)
     -- This sibling stays addon-owned, including when native buttons restrict
     -- access in combat. Its geometry follows the button without reading it.
     local hoverRegion = CreateFrame("Frame", nil, BuffFrame, "DisableUntrustedLayoutScriptsTemplate")
-    hoverRegion:SetAllPoints(button)
+    hoverRegion:SetAllPoints(cell or button)
     if not hover and enchant then
         local border = button:CreateTexture(nil, "OVERLAY")
         border:SetTexture("Interface\\Buttons\\UI-TempEnchant-Border")
@@ -586,8 +639,12 @@ local function InitializeButton(button, enchant, hover, container)
     -- Native aura buttons propagate input. Only the main renderer cancels auras,
     -- so the overlay cannot turn one right-click into two cancellation attempts.
     button:SetCancelAuraButtons(not hover and "RightButtonUp" or nil)
-    local entry = { button = button, icon = icon, text = text, hover = hover,
+    local entry = { button = button, icon = icon, text = text, hover = hover, cell = cell, state = state,
         textFrame = textFrame, hoverRegion = hoverRegion, warningArt = warningArt }
+    if state then
+        state.entries[#state.entries + 1] = entry
+        if not hover then state.main = entry end
+    end
     if not hover then
         -- Native cooldown visibility distinguishes timed/permanent assignments,
         -- including reuse of a formerly flashing slot for a permanent buff. An
@@ -692,33 +749,181 @@ local function ConfigureContainer(container, layout)
     local padding = layout.iconPadding or 0
     container:SetAuraGroupLayout("buffs", { elementSpacing = padding, lineSpacing = padding,
         elementWidth = current.width, elementHeight = current.height })
-    container:SetItemEnchantmentLayout({ elementSpacing = padding, lineSpacing = padding, groupSpacing = padding,
-        elementWidth = current.width, elementHeight = current.height })
+    container:SetItemEnchantmentLayout(EnchantLayout())
     container:SetFlowLayoutMaximumLineSize((layout.iconStride or 1) *
         ((horizontal and current.width or current.height) + padding) - padding)
 end
 
+local function ExtraAccessible(extra)
+    return CanAccess(extra.frame) and CanAccess(extra.icon) and CanAccess(extra.border)
+        and CanAccess(extra.count) and CanAccess(extra.text)
+end
+
+local function CreateExtraEnchant(state)
+    local frame = CreateFrame("Frame", nil, enchantHost, "DisableUntrustedLayoutScriptsTemplate")
+    local icon = frame:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(30, 30)
+    local border = frame:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\Buttons\\UI-TempEnchant-Border")
+    border:SetSize(32, 32)
+    border:SetPoint("CENTER", icon, "CENTER")
+    local count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
+    local text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    text:SetDrawLayer("OVERLAY", 1)
+    local extra = { frame = frame, icon = icon, border = border, count = count, text = text,
+        art = { icon, border, count } }
+    -- Addon-owned, so mouse events are ordinary events rather than secret
+    -- mouseover results. There is no right-click cancel: the secure action can
+    -- only cancel the weapon's primary enchant, not this one.
+    frame:EnableMouse(true)
+    frame:SetScript("OnEnter", function(self)
+        extra.hovered = true
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:SetInventoryItem("player", state.inventorySlot)
+    end)
+    frame:SetScript("OnLeave", function()
+        extra.hovered = false
+        GameTooltip:Hide()
+    end)
+    frame:Hide()
+    return extra
+end
+
+local function ConfigureExtraEnchant(extra, state, index)
+    local config, frame = current, extra.frame
+    frame:SetSize(config.width, config.height)
+    frame:ClearAllPoints()
+    -- Follow the native cell's secret layout through anchoring alone, one
+    -- cell further along the flow per extra enchant.
+    frame:SetPoint(config.cellPoint, state.main.cell, config.cellPoint, config.stepX * index, config.stepY * index)
+    -- Above both native containers, so the extra cell receives the mouse.
+    frame:SetFrameLevel(config.extraLevel)
+    extra.icon:ClearAllPoints()
+    extra.icon:SetPoint(config.iconPoint, frame, config.iconPoint)
+    StyleTimerText(extra.text, frame, extra.icon)
+    extra.config = config
+end
+
+-- Enchant times are public numbers, so the addon formats and colors these
+-- timers itself with the same formatter and curve the native bindings use.
+local function RenderExtraEnchant(extra, now)
+    local text, alpha = extra.text, 1
+    if extra.expires then
+        local remaining = math.max(extra.expires - now, 0)
+        local detailed = extra.hovered and current.hoverFormatter
+        text:SetText((detailed or current.formatter):FormatNumber(remaining))
+        local r, g, b, a = current.color:EvaluateUnpacked(remaining)
+        text:SetTextColor(r, g, b, a)
+        alpha = a
+    else
+        text:SetText("")
+    end
+    text:SetShown(current.showDurations)
+    for _, region in ipairs(extra.art) do region:SetAlpha(alpha) end
+end
+
+local function UpdateExtraEnchants()
+    if not active or bbfActive or not current then return end
+    local now = GetTime()
+    for _, state in pairs(enchantSlots) do
+        for _, extra in ipairs(state.extras) do
+            if extra.visible and ExtraAccessible(extra) then RenderExtraEnchant(extra, now) end
+        end
+    end
+end
+
+-- Widening native buttons is configuration: it waits for the same conditions
+-- as Refresh. Until then, extra enchants that do not fit stay hidden.
+local function ApplyEnchantSpans()
+    if not root or ConfigurationRestricted() then return end
+    local changed = false
+    for _, state in pairs(enchantSlots) do
+        if state.want ~= state.span then
+            state.span = state.want
+            for _, entry in ipairs(state.entries) do entry.button:SetSize(EnchantSpanSize(state.span)) end
+            changed = true
+        end
+    end
+    if changed then
+        -- Element sizes are read at layout time; request a new layout pass.
+        root:SetItemEnchantmentLayout(EnchantLayout())
+        if hoverRoot then hoverRoot:SetItemEnchantmentLayout(EnchantLayout()) end
+    end
+end
+
 local function UpdateEnchantIcons()
     if not active or bbfActive then return end
+    local spellIcons = CVarCallbackRegistry:GetCVarValueBool("displayTemporaryEnchantIcon")
+    local slots = {}
     for _, entry in ipairs(enchantIcons) do
+        local state = entry.state
+        local info = C_PaperDollInfo.GetTemporaryEnchantmentInfo(entry.inventorySlot)
+        local selected, extras = nil, {}
+        if info and not Secret(info.enchantID) then
+            for _, enchant in ipairs(C_Item.GetWeaponEnchantInfo(entry.weaponSlot)) do
+                -- Documented as public; if a client ever returns secrets, show
+                -- no extras rather than comparing them.
+                if Secret(enchant.hasEnchant) or Secret(enchant.enchantID) or Secret(enchant.timeLeft)
+                    or Secret(enchant.charges) then
+                    selected = nil
+                    break
+                end
+                if enchant.hasEnchant then
+                    if not selected and enchant.enchantID == info.enchantID then
+                        selected = enchant
+                    else
+                        extras[#extras + 1] = enchant
+                    end
+                end
+            end
+            -- Without the native cell's enchant in the list, extras could
+            -- duplicate it.
+            if not selected then extras = {} end
+        end
+        state.want = #extras + 1
+        slots[#slots + 1] = { entry = entry, info = info, selected = selected, extras = extras }
+    end
+    ApplyEnchantSpans()
+    local now = GetTime()
+    for _, slot in ipairs(slots) do
+        local entry, state = slot.entry, slot.entry.state
         -- A frame being addon-created does not guarantee continued access once
         -- it depends on native aura layout. Keep its last icon until accessible.
         if CanAccess(entry.frame) and CanAccess(entry.texture) then
-            local info = C_PaperDollInfo.GetTemporaryEnchantmentInfo(entry.inventorySlot)
-            if info then
+            if slot.info then
                 local texture = GetInventoryItemTexture("player", entry.inventorySlot)
-                if CVarCallbackRegistry:GetCVarValueBool("displayTemporaryEnchantIcon") then
-                    for _, enchant in pairs(C_Item.GetWeaponEnchantInfo(entry.weaponSlot)) do
-                        if enchant.hasEnchant and enchant.enchantID == info.enchantID then
-                            texture = enchant.enchantIconID
-                            break
-                        end
-                    end
-                end
+                if spellIcons and slot.selected then texture = slot.selected.enchantIconID end
                 entry.texture:SetTexture(texture)
                 entry.frame:Show()
             else
                 entry.frame:Hide()
+            end
+        end
+        local shown = math.min(#slot.extras, state.span - 1)
+        for index = 1, math.max(shown, #state.extras) do
+            local extra = state.extras[index]
+            if index <= shown and not extra then
+                extra = CreateExtraEnchant(state)
+                state.extras[index] = extra
+            end
+            if extra and ExtraAccessible(extra) then
+                local enchant = slot.extras[index]
+                if index <= shown then
+                    if extra.config ~= current then ConfigureExtraEnchant(extra, state, index) end
+                    local timeLeft = enchant.timeLeft or 0
+                    extra.expires = timeLeft > 0 and now + timeLeft / 1000 or nil
+                    extra.icon:SetTexture(spellIcons and enchant.enchantIconID
+                        or GetInventoryItemTexture("player", state.inventorySlot))
+                    local charges = enchant.charges or 0
+                    extra.count:SetText(charges > 1 and charges or "")
+                    extra.visible = true
+                    RenderExtraEnchant(extra, now)
+                    extra.frame:Show()
+                else
+                    extra.visible = false
+                    extra.frame:Hide()
+                end
             end
         end
     end
@@ -782,12 +987,18 @@ local function Refresh()
     if bbfActive and applied ~= signature then RestoreBBF() end
 
     local horizontal, right, top = layout.isHorizontal, layout.addIconsToRight, layout.addIconsToTop
+    local width, height, padding = horizontal and 30 or 60, horizontal and 40 or 30, layout.iconPadding or 0
     if not active or not current or applied ~= signature then current = {
         profile = CopyTable(profile),
         formatter = MakeFormatter(profile), color = MakeColorCurve(profile, BuffTimersNativeDB.blink ~= false),
         hoverFormatter = profile.detailed_time_on_hover and MakeHoverFormatter(profile) or nil,
         showDurations = showDurations,
-        width = horizontal and 30 or 60, height = horizontal and 40 or 30,
+        width = width, height = height, padding = padding,
+        -- Where the first cell of a widened enchant button sits (the edge the
+        -- flow starts from), and the offset from one of its cells to the next.
+        cellPoint = horizontal and (right and "LEFT" or "RIGHT") or (top and "BOTTOM" or "TOP"),
+        stepX = horizontal and (right and 1 or -1) * (width + padding) or 0,
+        stepY = horizontal and 0 or (top and 1 or -1) * (height + padding),
         iconPoint = horizontal and (top and "BOTTOM" or "TOP") or (right and "LEFT" or "RIGHT"),
         durationPoint = horizontal and (top and "BOTTOM" or "TOP") or (right and "LEFT" or "RIGHT"),
         durationRelativePoint = horizontal and (top and "TOP" or "BOTTOM") or (right and "RIGHT" or "LEFT"),
@@ -799,6 +1010,7 @@ local function Refresh()
         return
     end
     EnsureContainers(profile)
+    current.extraLevel = root:GetFrameLevel() + 10
     -- Never index frames by aura order or transplant adopted FontStrings.
     for _, entry in ipairs(buttons) do Configure(entry) end
     ConfigureContainer(root, layout)
@@ -811,7 +1023,11 @@ local function Refresh()
     end
     root:Show()
     root:SetEnabled(true)
-    if enchantHost then enchantHost:Show() end
+    if enchantHost then
+        -- Extra enchant cells are sized and offset in container units.
+        enchantHost:SetScale(layout.iconScale or 1)
+        enchantHost:Show()
+    end
     active = true
     UpdateHover()
     SetOriginalsVisible(false)
@@ -930,7 +1146,7 @@ function Native:OnEnable()
         sinceVisuals = sinceVisuals + (elapsed or 0)
         if sinceVisuals < VISUAL_INTERVAL then return end
         sinceVisuals = 0
-        UpdateBBFVisuals(); UpdateWarnings(); UpdateHover()
+        UpdateBBFVisuals(); UpdateWarnings(); UpdateHover(); UpdateExtraEnchants()
     end)
     if Enum.AddOnRestrictionState and C_EventUtils and C_EventUtils.IsEventValid
         and C_EventUtils.IsEventValid("ADDON_RESTRICTION_STATE_CHANGED") then

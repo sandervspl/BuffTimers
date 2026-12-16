@@ -117,6 +117,13 @@ weaponEnchants[0] = { { hasEnchant = true, enchantID = 7, enchantIconID = 111 } 
 C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function(slot) return enchantInfo[slot] end }
 C_Item = { GetWeaponEnchantInfo = function(slot) return weaponEnchants[slot] or {} end }
 function GetInventoryItemTexture(_, slot) return "weapon" .. slot end
+local now = 1000
+function GetTime() return now end
+GameTooltip = {
+    SetOwner = function(self, owner) self.owner = owner end,
+    SetInventoryItem = function(self, unit, slot) self.item = { unit, slot } end,
+    Hide = function(self) self.owner, self.item = nil, nil end,
+}
 function CreateColor(...) return { ... } end
 local failColorCurve = false
 C_CurveUtil = { CreateColorCurve = function()
@@ -232,7 +239,8 @@ local function region(restricted)
         alphaTokens[alpha] = color[4]
         return color[1], color[2], color[3], alpha
     end
-    for _, method in ipairs({ "SetSize", "SetPoint", "SetFont", "SetFontObject", "SetDrawLayer", "SetTexture", "SetAllPoints", "SetColorTexture", "SetTextColor" }) do
+    for _, method in ipairs({ "SetSize", "SetPoint", "SetFont", "SetFontObject", "SetDrawLayer", "SetTexture", "SetAllPoints",
+        "SetColorTexture", "SetTextColor", "SetText", "SetScale" }) do
         object[method] = function(self, ...) write(self, method .. "Args", ...) end
     end
     function object:ClearAllPoints() write(self, "SetPointArgs") end
@@ -241,6 +249,7 @@ local function region(restricted)
     function object:SetShown(value) write(self, "shown", value) end
     function object:SetFrameLevel(value) self.level = value end
     function object:GetFrameLevel() return self.level or 1 end
+    function object:SetScript(name, callback) self.scripts = self.scripts or {}; self.scripts[name] = callback end
     function object:GetParent() return self.parent end
     function object:GetFont() return unpack(self.SetFontArgs or { "bbf.ttf", 12, "OUTLINE" }) end
     function object:GetNumPoints() return self.SetPointArgs and 1 or 0 end
@@ -256,6 +265,8 @@ local function region(restricted)
         local text = region(false)
         text.layer = layer
         text.parent = self
+        self.texts = self.texts or {}
+        self.texts[#self.texts + 1] = text
         return text
     end
     function object:SetIcon(icon) self.icon = icon end
@@ -547,6 +558,47 @@ if #iconFrames > 0 then
     ticker()
     check(iconFrames[1].textures[1].SetTextureArgs[1] == 222 and iconFrames[2].textures[1].SetTextureArgs[1] == 555,
         "main-hand and off-hand enchant icons remain associated with their own slots")
+    -- An imbue plus an oil on one weapon: the native cell shows the imbue only
+    -- (C_PaperDollInfo.GetTemporaryEnchantmentInfo prefers imbues).
+    local mainHand, offHand = root.children[3], root.children[4]
+    local extraFrame = iconFrames[4]
+    check(extraFrame and extraFrame.shown[1] and extraFrame.parent == iconFrames[1].parent,
+        "a second enchant on the same weapon gets its own addon-owned cell")
+    check(mainHand.SetSizeArgs[1] == 65 and mainHand.SetSizeArgs[2] == 40 and offHand.SetSizeArgs[1] == 30
+        and root.SetItemEnchantmentLayoutArgs[1].elementWidth == nil,
+        "the native main-hand cell widens by one cell and padding while the off-hand keeps one cell")
+    local mainCell = mainHand.textures[1].SetPointArgs[2]
+    check(mainCell.SetPointArgs[1] == "RIGHT" and mainCell.SetPointArgs[2] == mainHand
+        and extraFrame.SetPointArgs[2] == mainCell and extraFrame.SetPointArgs[4] == -35 and extraFrame.SetPointArgs[5] == 0,
+        "native art stays in the first cell and the extra cell follows it along the growth direction")
+    check(extraFrame.textures[1].SetTextureArgs[1] == 333, "the extra cell shows the second enchant's icon")
+    weaponEnchants[0][2].timeLeft, weaponEnchants[0][2].charges = 1800 * 1000, 5
+    ticker()
+    check(extraFrame.texts[2].SetTextArgs[1] == "30m" and extraFrame.texts[1].SetTextArgs[1] == 5,
+        "the extra cell shows its own timer and charges")
+    now = now + 1769.75
+    hoverUpdate()
+    check(extraFrame.texts[2].SetTextArgs[1] == "30s" and math.abs(extraFrame.textures[1].alpha - 0.3) <= 1 / 255,
+        "the extra timer counts down and shares the expiration warning")
+    extraFrame.scripts.OnEnter(extraFrame)
+    check(GameTooltip.item[2] == 16, "hovering the extra cell shows the weapon tooltip")
+    extraFrame.scripts.OnLeave(extraFrame)
+    check(GameTooltip.item == nil, "leaving the extra cell hides the tooltip")
+    now = now - 1769.75
+    combat = true
+    table.remove(weaponEnchants[0], 2)
+    ticker()
+    check(not extraFrame.shown[1] and mainHand.SetSizeArgs[1] == 65,
+        "an extra enchant ending in combat hides its cell without resizing native buttons")
+    weaponEnchants[0][2] = { hasEnchant = true, enchantID = 9, enchantIconID = 333 }
+    ticker()
+    check(extraFrame.shown[1], "the cell returns when an extra enchant is reapplied while the native cell still fits it")
+    table.remove(weaponEnchants[0], 2)
+    combat = false
+    ticker()
+    check(not extraFrame.shown[1] and mainHand.SetSizeArgs[1] == 30, "after combat the native cell shrinks back")
+    weaponEnchants[0][2] = { hasEnchant = true, enchantID = 9, enchantIconID = 333 }
+    ticker()
     local icon = iconFrames[1]
     icon.denied = true
     weaponEnchants[0][1].enchantIconID = 666
