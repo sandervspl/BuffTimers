@@ -756,10 +756,10 @@ end
 
 local function ExtraAccessible(extra)
     return CanAccess(extra.frame) and CanAccess(extra.icon) and CanAccess(extra.border)
-        and CanAccess(extra.count) and CanAccess(extra.text)
+        and CanAccess(extra.count) and CanAccess(extra.text) and CanAccess(extra.detail) and CanAccess(extra.hit)
 end
 
-local function CreateExtraEnchant(state)
+local function CreateExtraEnchant()
     local frame = CreateFrame("Frame", nil, enchantHost, "DisableUntrustedLayoutScriptsTemplate")
     local icon = frame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(30, 30)
@@ -771,23 +771,23 @@ local function CreateExtraEnchant(state)
     count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
     local text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     text:SetDrawLayer("OVERLAY", 1)
-    local extra = { frame = frame, icon = icon, border = border, count = count, text = text,
-        art = { icon, border, count } }
-    -- Addon-owned, so mouse events are ordinary events rather than secret
-    -- mouseover results. There is no right-click cancel: the secure action can
-    -- only cancel the weapon's primary enchant, not this one.
+    local detail = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    detail:SetDrawLayer("OVERLAY", 1)
+    detail:SetAlpha(0)
+    -- This cell follows the native layout, so its mouseover state is secret
+    -- (IsMouseOver is SecretWhenAnchoringSecret) and addon OnEnter scripts
+    -- cannot show a tooltip here. Let mouse motion through to the widened
+    -- native button underneath, whose own tooltip is the same weapon tooltip.
+    -- Keep clicks: the native right-click cancels the weapon's imbue first
+    -- (CancelTemporaryEnchantment), which would be the wrong enchant here.
     frame:EnableMouse(true)
-    frame:SetScript("OnEnter", function(self)
-        extra.hovered = true
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetInventoryItem("player", state.inventorySlot)
-    end)
-    frame:SetScript("OnLeave", function()
-        extra.hovered = false
-        GameTooltip:Hide()
-    end)
+    frame:EnableMouseMotion(false)
+    -- Detailed hover uses the same secret-safe alpha swap as native buttons.
+    local hit = CreateFrame("Frame", nil, enchantHost, "DisableUntrustedLayoutScriptsTemplate")
+    hit:SetAllPoints(frame)
     frame:Hide()
-    return extra
+    return { frame = frame, icon = icon, border = border, count = count, text = text, detail = detail,
+        hit = hit, art = { icon, border, count } }
 end
 
 local function ConfigureExtraEnchant(extra, state, index)
@@ -797,30 +797,43 @@ local function ConfigureExtraEnchant(extra, state, index)
     -- Follow the native cell's secret layout through anchoring alone, one
     -- cell further along the flow per extra enchant.
     frame:SetPoint(config.cellPoint, state.main.cell, config.cellPoint, config.stepX * index, config.stepY * index)
-    -- Above both native containers, so the extra cell receives the mouse.
+    -- Above both native containers, so the extra cell receives the clicks.
     frame:SetFrameLevel(config.extraLevel)
     extra.icon:ClearAllPoints()
     extra.icon:SetPoint(config.iconPoint, frame, config.iconPoint)
     StyleTimerText(extra.text, frame, extra.icon)
+    StyleTimerText(extra.detail, frame, extra.icon)
     extra.config = config
 end
 
 -- Enchant times are public numbers, so the addon formats and colors these
 -- timers itself with the same formatter and curve the native bindings use.
 local function RenderExtraEnchant(extra, now)
-    local text, alpha = extra.text, 1
+    local text, detail, alpha = extra.text, extra.detail, 1
     if extra.expires then
         local remaining = math.max(extra.expires - now, 0)
-        local detailed = extra.hovered and current.hoverFormatter
-        text:SetText((detailed or current.formatter):FormatNumber(remaining))
         local r, g, b, a = current.color:EvaluateUnpacked(remaining)
+        text:SetText(current.formatter:FormatNumber(remaining))
         text:SetTextColor(r, g, b, a)
+        detail:SetText((current.hoverFormatter or current.formatter):FormatNumber(remaining))
+        detail:SetTextColor(r, g, b, a)
         alpha = a
     else
         text:SetText("")
+        detail:SetText("")
     end
     text:SetShown(current.showDurations)
+    detail:SetShown(current.showDurations and current.hoverFormatter ~= nil)
     for _, region in ipairs(extra.art) do region:SetAlpha(alpha) end
+    if current.showDurations and current.hoverFormatter then
+        -- Mouseover can be secret; pass it straight to the native alpha setter.
+        local over = extra.hit:IsMouseOver()
+        text:SetAlphaFromBoolean(over, 0, 1)
+        detail:SetAlphaFromBoolean(over, 1, 0)
+    else
+        text:SetAlpha(1)
+        detail:SetAlpha(0)
+    end
 end
 
 local function UpdateExtraEnchants()
@@ -904,7 +917,7 @@ local function UpdateEnchantIcons()
         for index = 1, math.max(shown, #state.extras) do
             local extra = state.extras[index]
             if index <= shown and not extra then
-                extra = CreateExtraEnchant(state)
+                extra = CreateExtraEnchant()
                 state.extras[index] = extra
             end
             if extra and ExtraAccessible(extra) then
