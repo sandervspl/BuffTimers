@@ -66,6 +66,7 @@ PASS multiple enchant types use the icon matching the native duration's selected
 PASS weapon-icon preference is respected in combat
 PASS removing an enchant hides its independent icon
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS only active enchant slots have visible icons
 PASS main-hand and off-hand enchant icons remain associated with their own slots
 PASS a second enchant on the same weapon gets its own addon-owned cell
@@ -74,8 +75,7 @@ PASS native art stays in the first cell and the extra cell follows it along the 
 PASS the extra cell shows the second enchant's icon
 PASS the extra cell shows its own timer and charges
 PASS the extra timer counts down and shares the expiration warning
-PASS hovering the extra cell shows the weapon tooltip
-PASS leaving the extra cell hides the tooltip
+PASS the extra cell passes hover to the native weapon tooltip but keeps clicks
 PASS an extra enchant ending in combat hides its cell without resizing native buttons
 PASS the cell returns when an extra enchant is reapplied while the native cell still fits it
 PASS after combat the native cell shrinks back
@@ -98,6 +98,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS enabling detailed hover keeps the replacement renderer active
+PASS the extra cell prepares a detailed timer hidden until hovered
+PASS hovering the extra cell swaps to its detailed timer in combat
+PASS leaving the extra cell restores its compact timer
 PASS hover overlay only draws detailed text without duplicate icons or stacks
 PASS detailed hover text uses the same native warning fade as compact text
 PASS only the main native button can cancel a buff
@@ -234,7 +237,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:860: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -285,6 +288,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS a reload while auras are secret configures the containers created during addon loading
 PASS buttons created during addon loading receive the full profile configuration at login
 PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
@@ -308,6 +312,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -398,6 +403,7 @@ PASS multiple enchant types use the icon matching the native duration's selected
 PASS weapon-icon preference is respected in combat
 PASS removing an enchant hides its independent icon
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS only active enchant slots have visible icons
 PASS main-hand and off-hand enchant icons remain associated with their own slots
 PASS a second enchant on the same weapon gets its own addon-owned cell
@@ -406,8 +412,7 @@ PASS native art stays in the first cell and the extra cell follows it along the 
 PASS the extra cell shows the second enchant's icon
 PASS the extra cell shows its own timer and charges
 PASS the extra timer counts down and shares the expiration warning
-PASS hovering the extra cell shows the weapon tooltip
-PASS leaving the extra cell hides the tooltip
+PASS the extra cell passes hover to the native weapon tooltip but keeps clicks
 PASS an extra enchant ending in combat hides its cell without resizing native buttons
 PASS the cell returns when an extra enchant is reapplied while the native cell still fits it
 PASS after combat the native cell shrinks back
@@ -430,6 +435,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS enabling detailed hover keeps the replacement renderer active
+PASS the extra cell prepares a detailed timer hidden until hovered
+PASS hovering the extra cell swaps to its detailed timer in combat
+PASS leaving the extra cell restores its compact timer
 PASS hover overlay only draws detailed text without duplicate icons or stacks
 PASS detailed hover text uses the same native warning fade as compact text
 PASS only the main native button can cancel a buff
@@ -566,7 +574,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:860: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -617,6 +625,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS a reload while auras are secret configures the containers created during addon loading
 PASS buttons created during addon loading receive the full profile configuration at login
 PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
@@ -640,6 +649,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -730,6 +740,7 @@ PASS multiple enchant types use the icon matching the native duration's selected
 PASS weapon-icon preference is respected in combat
 PASS removing an enchant hides its independent icon
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS only active enchant slots have visible icons
 PASS main-hand and off-hand enchant icons remain associated with their own slots
 PASS a second enchant on the same weapon gets its own addon-owned cell
@@ -738,8 +749,7 @@ PASS native art stays in the first cell and the extra cell follows it along the 
 PASS the extra cell shows the second enchant's icon
 PASS the extra cell shows its own timer and charges
 PASS the extra timer counts down and shares the expiration warning
-PASS hovering the extra cell shows the weapon tooltip
-PASS leaving the extra cell hides the tooltip
+PASS the extra cell passes hover to the native weapon tooltip but keeps clicks
 PASS an extra enchant ending in combat hides its cell without resizing native buttons
 PASS the cell returns when an extra enchant is reapplied while the native cell still fits it
 PASS after combat the native cell shrinks back
@@ -762,6 +772,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS enabling detailed hover keeps the replacement renderer active
+PASS the extra cell prepares a detailed timer hidden until hovered
+PASS hovering the extra cell swaps to its detailed timer in combat
+PASS leaving the extra cell restores its compact timer
 PASS hover overlay only draws detailed text without duplicate icons or stacks
 PASS detailed hover text uses the same native warning fade as compact text
 PASS only the main native button can cancel a buff
@@ -898,7 +911,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:860: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -949,6 +962,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS a reload while auras are secret configures the containers created during addon loading
 PASS buttons created during addon loading receive the full profile configuration at login
 PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
@@ -972,6 +986,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
@@ -1062,6 +1077,7 @@ PASS multiple enchant types use the icon matching the native duration's selected
 PASS weapon-icon preference is respected in combat
 PASS removing an enchant hides its independent icon
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS only active enchant slots have visible icons
 PASS main-hand and off-hand enchant icons remain associated with their own slots
 PASS a second enchant on the same weapon gets its own addon-owned cell
@@ -1070,8 +1086,7 @@ PASS native art stays in the first cell and the extra cell follows it along the 
 PASS the extra cell shows the second enchant's icon
 PASS the extra cell shows its own timer and charges
 PASS the extra timer counts down and shares the expiration warning
-PASS hovering the extra cell shows the weapon tooltip
-PASS leaving the extra cell hides the tooltip
+PASS the extra cell passes hover to the native weapon tooltip but keeps clicks
 PASS an extra enchant ending in combat hides its cell without resizing native buttons
 PASS the cell returns when an extra enchant is reapplied while the native cell still fits it
 PASS after combat the native cell shrinks back
@@ -1094,6 +1109,9 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS enabling detailed hover keeps the replacement renderer active
+PASS the extra cell prepares a detailed timer hidden until hovered
+PASS hovering the extra cell swaps to its detailed timer in combat
+PASS leaving the extra cell restores its compact timer
 PASS hover overlay only draws detailed text without duplicate icons or stacks
 PASS detailed hover text uses the same native warning fade as compact text
 PASS only the main native button can cancel a buff
@@ -1230,7 +1248,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:860: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -1281,6 +1299,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS a reload while auras are secret configures the containers created during addon loading
 PASS buttons created during addon loading receive the full profile configuration at login
 PASS after PLAYER_ENTERING_WORLD restricts those buttons, reconfiguration waits for aura access
@@ -1304,6 +1323,7 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS container belongs to existing buff host
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions

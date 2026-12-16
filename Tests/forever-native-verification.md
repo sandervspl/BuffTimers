@@ -266,10 +266,21 @@ layout uses each native enchant button's own size
 gets a button N cells long along the flow axis; the native icon, timer and
 hover region sit in its first cell. Each further enchant is drawn in an
 addon-owned cell anchored one cell further along the flow, with its own icon,
-border, charges, timer, expiration warning, detailed hover time and weapon
-tooltip. These timers use the same formatter and color curve as the native
-bindings, fed with the public enchant time. Right-click does not cancel them:
-the secure cancel action can only cancel the weapon's primary enchant.
+border, charges, timer, expiration warning and detailed hover time. These
+timers use the same formatter and color curve as the native bindings, fed with
+the public enchant time.
+
+The first release gave the extra cell its own `OnEnter` tooltip. In-game it
+showed nothing: the cell is anchored to the native layout, so its mouseover
+state is secret (`IsMouseOver` is `SecretWhenAnchoringSecret`), and the addon
+script could not show a tooltip. The cell now disables mouse motion, so hover
+reaches the widened native button underneath. That button shows the weapon's
+tooltip (`AuraButtonPrivateMixin:PopulateTooltip`, `SetInventoryItem`), the
+same one Frostbrand shows. The cell still takes clicks: the native right-click
+calls `C_PaperDollInfo.CancelTemporaryEnchantment`, which cancels the imbue
+first, so it would remove the wrong enchant. Detailed hover time uses an
+addon-owned hit region whose potentially secret `IsMouseOver()` result goes
+straight to `SetAlphaFromBoolean`, like the native hover overlay.
 
 Resizing native buttons is configuration, so it follows the same rules as
 other settings and waits for combat or aura restrictions to end. Until then

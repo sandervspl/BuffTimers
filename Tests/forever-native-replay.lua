@@ -10,6 +10,7 @@
 -- Also: a permanent aura refreshed in place keeping its warning clock shown;
 -- an icon freezing mid-flash when a restriction starts; and a /reload while
 -- auras are already secret (for example during a PvP match).
+local extraCell
 local function check(value, message)
     assert(value, message)
     print("PASS " .. message)
@@ -119,11 +120,6 @@ C_Item = { GetWeaponEnchantInfo = function(slot) return weaponEnchants[slot] or 
 function GetInventoryItemTexture(_, slot) return "weapon" .. slot end
 local now = 1000
 function GetTime() return now end
-GameTooltip = {
-    SetOwner = function(self, owner) self.owner = owner end,
-    SetInventoryItem = function(self, unit, slot) self.item = { unit, slot } end,
-    Hide = function(self) self.owner, self.item = nil, nil end,
-}
 function CreateColor(...) return { ... } end
 local failColorCurve = false
 C_CurveUtil = { CreateColorCurve = function()
@@ -219,7 +215,8 @@ local function region(restricted)
         assert(not restricted, "queried restricted aura button")
         return mouseover[self.SetAllPointsArgs[1]] and mouseOn or mouseOff
     end
-    function object:EnableMouse(enabled) self.mouse = enabled end
+    function object:EnableMouse(enabled) self.mouse, self.mouseMotion = enabled, enabled end
+    function object:EnableMouseMotion(enabled) self.mouseMotion = enabled end
     function object:IsShown()
         assertAccessible(self)
         -- CustomAuraButtonPrivateMixin:ApplyDurationCooldown clears a zero duration
@@ -580,10 +577,12 @@ if #iconFrames > 0 then
     hoverUpdate()
     check(extraFrame.texts[2].SetTextArgs[1] == "30s" and math.abs(extraFrame.textures[1].alpha - 0.3) <= 1 / 255,
         "the extra timer counts down and shares the expiration warning")
-    extraFrame.scripts.OnEnter(extraFrame)
-    check(GameTooltip.item[2] == 16, "hovering the extra cell shows the weapon tooltip")
-    extraFrame.scripts.OnLeave(extraFrame)
-    check(GameTooltip.item == nil, "leaving the extra cell hides the tooltip")
+    -- Its mouseover state is secret, so addon OnEnter scripts cannot show a
+    -- tooltip. Motion reaches the widened native button and its weapon tooltip;
+    -- clicks stop here so a right-click cannot cancel the imbue instead.
+    check(extraFrame.mouse and extraFrame.mouseMotion == false and not extraFrame.scripts,
+        "the extra cell passes hover to the native weapon tooltip but keeps clicks")
+    extraCell = extraFrame
     now = now - 1769.75
     combat = true
     table.remove(weaponEnchants[0], 2)
@@ -628,6 +627,23 @@ local hoverRoot = containers[2]
 check(root.enabled and hoverRoot.enabled and nativeGroup.args.status.hidden(),
     "enabling detailed hover keeps the replacement renderer active")
 local hoverChild = hoverRoot.children[1]
+if extraCell then
+    local compact, detailed = extraCell.texts[2], extraCell.texts[3]
+    weaponEnchants[0][2].timeLeft = 6300 * 1000
+    ticker()
+    check(compact.SetTextArgs[1] == "105m" and detailed.SetTextArgs[1] == "01:45:00" and detailed.alpha == 0,
+        "the extra cell prepares a detailed timer hidden until hovered")
+    combat = true
+    mouseover[extraCell] = true
+    hoverUpdate()
+    check(compact.alpha == 0 and detailed.alpha == 1, "hovering the extra cell swaps to its detailed timer in combat")
+    mouseover[extraCell] = nil
+    hoverUpdate()
+    check(compact.alpha == 1 and detailed.alpha == 0, "leaving the extra cell restores its compact timer")
+    combat = false
+    weaponEnchants[0][2].timeLeft = nil
+    ticker()
+end
 local hoverText = hoverChild.duration[1]
 local hoverFormatter = hoverChild.duration[2].textFormatter
 check(hoverText.SetDrawLayerArgs[1] == "OVERLAY" and not hoverChild.icon and not hoverChild.count,
