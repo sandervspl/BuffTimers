@@ -249,9 +249,9 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:219: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:260: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
@@ -581,9 +581,9 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:219: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:260: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
@@ -913,9 +913,9 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:219: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:260: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
@@ -1245,9 +1245,9 @@ PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
-BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
+BuffTimers: Native mode stopped: NativeAuras.lua:219: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:260: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
