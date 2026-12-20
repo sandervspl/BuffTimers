@@ -65,6 +65,15 @@ local function GetNativeModule()
     return BuffTimers.GetModule and BuffTimers:GetModule("NativeAuras", true)
 end
 
+-- Retail (12.1.5 and later) and Forever can name the caster in Blizzard's own aura
+-- tooltips. The game adds the line itself, so addon code never reads aura data for it.
+-- The game saves this setting, so there is nothing to store in the profile.
+local CASTER_NAMES_CVAR = "tooltipShowAuraCasterNames"
+
+local function HasCasterNamesSetting()
+    return C_CVar ~= nil and C_CVar.GetCVar(CASTER_NAMES_CVAR) ~= nil
+end
+
 function module:OnInitialize()
     db = BuffTimers.db
 
@@ -201,7 +210,26 @@ function module:OnInitialize()
                                 order = 4,
                             },
                         }
-                    }
+                    },
+                    tooltipGroup = {
+                        type = "group",
+                        name = L["Tooltip"],
+                        inline = true,
+                        order = 200,
+                        hidden = function() return not HasCasterNamesSetting() end,
+                        args = {
+                            showCaster = {
+                                type = "toggle",
+                                name = L["Show who cast a buff"],
+                                desc = L["Add the caster's name to buff and debuff tooltips. This is a game setting, so it applies to all aura tooltips."],
+                                width = "full",
+                                order = 1,
+                                disabled = function() return InCombatLockdown() end,
+                                get = function() return C_CVar.GetCVarBool(CASTER_NAMES_CVAR) end,
+                                set = function(_, value) C_CVar.SetCVar(CASTER_NAMES_CVAR, value and "1" or "0") end,
+                            },
+                        },
+                    },
                 }
             },
             textGroup = {

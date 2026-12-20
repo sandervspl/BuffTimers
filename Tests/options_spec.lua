@@ -3,8 +3,10 @@ describe("profile options", function()
     local nilValue = {}
     local globalNames = {
         "BuffTimersLibSharedMedia",
+        "C_CVar",
         "C_Timer",
         "CopyToClipboard",
+        "InCombatLockdown",
         "LibStub",
         "MultiLineEditBox1Edit",
         "SLASH_BUFFTIMERS1",
@@ -143,6 +145,32 @@ describe("profile options", function()
         detailedTimeOnHover.set(nil, true)
         assert.is_true(detailedTimeOnHover.get())
         assert.is_true(addon.db.profile.detailed_time_on_hover)
+
+        -- The caster name option drives a game setting that only some clients have.
+        local tooltipGroup = env.options.args.time.args.tooltipGroup
+        local showCaster = tooltipGroup.args.showCaster
+        local cvars = {}
+        _G.C_CVar = nil
+        assert.is_true(tooltipGroup.hidden())
+        _G.C_CVar = {
+            GetCVar = function(name) return cvars[name] end,
+            GetCVarBool = function(name) return cvars[name] == "1" end,
+            SetCVar = function(name, value) cvars[name] = value end,
+        }
+        assert.is_true(tooltipGroup.hidden())
+        cvars.tooltipShowAuraCasterNames = "0"
+        assert.is_false(tooltipGroup.hidden())
+        assert.is_false(showCaster.get())
+        showCaster.set(nil, true)
+        assert.equals("1", cvars.tooltipShowAuraCasterNames)
+        assert.is_true(showCaster.get())
+        showCaster.set(nil, false)
+        assert.equals("0", cvars.tooltipShowAuraCasterNames)
+        assert.is_false(showCaster.get())
+        _G.InCombatLockdown = function() return true end
+        assert.is_true(showCaster.disabled())
+        _G.InCombatLockdown = function() return false end
+        assert.is_false(showCaster.disabled())
 
         local verticalPosition = env.options.args.textGroup.args.customizeTextGroup.args.verticalPosition
         assert.equals(-100, verticalPosition.min)
