@@ -244,26 +244,48 @@ function module:OnInitialize()
                         args = {
                             yellowText = {
                                 type = "toggle",
-                                name = L["Always yellow text color"],
-                                desc = L["Always use yellow for buff timer text"],
+                                name = L["Use one text color"],
+                                desc = L["Show every buff timer in the text color below, whatever the remaining time"],
                                 get = function() return db.profile.yellow_text end,
                                 set = function(_, value) db.profile.yellow_text = value end,
                                 width = "full",
                                 order = 1,
                             },
+                            textColor = {
+                                type = "color",
+                                name = L["Text color"],
+                                desc = L["Color used when Use one text color is enabled"],
+                                hasAlpha = false,
+                                disabled = function() return not db.profile.yellow_text end,
+                                get = function() return BuffTimers.GetTextColor(db.profile) end,
+                                set = function(_, r, g, b) db.profile.text_color = { r = r, g = g, b = b } end,
+                                order = 2,
+                            },
+                            resetTextColor = {
+                                type = "execute",
+                                name = L["Reset color"],
+                                desc = L["Restore the default yellow"],
+                                disabled = function() return not db.profile.yellow_text end,
+                                func = function()
+                                    local default = BuffTimers.DEFAULT_TEXT_COLOR
+                                    db.profile.text_color = { r = default.r, g = default.g, b = default.b }
+                                end,
+                                order = 3,
+                            },
                             coloredText = {
                                 type = "toggle",
-                                name = L["Add more colors to the timer"],
+                                name = L["Color by remaining time"],
                                 desc = function()
-                                    local description = L["Use different colors based on remaining time"]
+                                    local description = L["Green at 10 minutes or more, yellow at 1 minute or more, red below 1 minute"]
                                     local native = GetNativeModule()
                                     if native and native:IsNativeActive() then return description end
-                                    return description .. " " .. L["When WoW restricts remaining time, timers use Blizzard's colors. Enable Always yellow text color for a consistent color in combat."]
+                                    return description .. " " .. L["When WoW restricts remaining time, timers use Blizzard's colors. Enable Use one text color for a consistent color in combat."]
                                 end,
+                                disabled = function() return db.profile.yellow_text end,
                                 get = function() return db.profile.colored_text end,
                                 set = function(_, value) db.profile.colored_text = value end,
                                 width = "full",
-                                order = 2,
+                                order = 4,
                             },
                         }
                     },

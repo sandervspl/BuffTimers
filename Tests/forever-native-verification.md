@@ -665,3 +665,28 @@ Activating, PvPMatch), `SimpleFrameScriptObjectConstantsDocumentation.lua`
 (`DenyTaintedAccessWhenAurasAreSecret`) and `EventUtilsDocumentation.lua`
 (`IsEventValid`). These files match between the two snapshots except for one
 unrelated status-bar aspect in `Blizzard_CustomAuraButton.lua`.
+
+## Custom text color
+
+**Use one text color** (the former Always yellow option, still saved as
+`yellow_text`) now uses a chosen `text_color`, which defaults to the old yellow.
+In native mode the color curve uses that color for every point, so long buffs no
+longer switch to yellow at 60 seconds. The self-check verifies the chosen color
+at 6300 s with the existing one-byte tolerance. The color is part of the
+configuration signature, so a change rebuilds the curve out of combat. **Color by
+remaining time** (the former Add more colors option) is unchanged and is disabled
+in the menu while one text color is on, because the single color already wins.
+
+The replay covers the picker being disabled until one text color is on, the
+chosen color at 0, 30, 59, 60, 600 and 6300 s, the picker reading the saved
+color, resetting to yellow, and a saved color being ignored with the option off.
+Output is in `forever-native-replay-output.txt`. Appearance still needs an
+in-game check.
+
+Inspected sequentially from Gethe/wow-ui-source: `live` `1b7e7107`, `classic`
+`ed79d945`, `classic_titan` `921149ec`, `classic_anniversary` `2e340829`,
+`classic_era` `7ad9be45`, `forever` `d3c9f5a2`. Every branch documents
+`SetTextColor` in `SimpleFontStringAPIDocumentation.lua`, has
+`CurveUtilDocumentation.lua`, and has `ColorPickerFrame:SetupColorPickerAndShow`
+(`Blizzard_ChatFrame` callers), which the bundled AceGUI ColorPicker widget
+(version 28) uses.

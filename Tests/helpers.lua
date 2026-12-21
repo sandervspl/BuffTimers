@@ -20,6 +20,7 @@ function Helpers.defaultProfile(overrides)
         detailed_time_on_hover = false,
         yellow_text = false,
         colored_text = false,
+        text_color = { r = 0.99999779462814, g = 0.81960606575012, b = 0 },
         customize_text = false,
         vertical_position = -34,
         font = "Friz Quadrata TT",

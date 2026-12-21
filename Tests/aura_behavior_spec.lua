@@ -108,6 +108,21 @@ describe("BuffTimers.OnAuraDurationUpdate", function()
         assert.is_nil(duration.color)
     end)
 
+    it("applies the chosen text color to a secret timer value", function()
+        local secretTime = {}
+        local env = Helpers.loadAddon({
+            modern = true,
+            profile = { yellow_text = true, text_color = { r = 0.2, g = 0.4, b = 1 } },
+            issecretvalue = function(value) return value == secretTime end,
+        })
+        local duration = Helpers.newDuration()
+        duration.text = "Blizzard timer"
+
+        env.addon.OnAuraDurationUpdate({ Duration = duration }, secretTime)
+
+        assert.same({ 0.2, 0.4, 1, 1 }, duration.color)
+    end)
+
     it("updates and shows modern duration text", function()
         local env = Helpers.loadAddon({
             modern = true,
