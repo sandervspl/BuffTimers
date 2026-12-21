@@ -217,7 +217,18 @@ PASS hover preserves short timer formatting at 5 seconds
 PASS hover preserves short timer formatting at 59 seconds
 PASS colored timers select red, yellow and green bands natively
 PASS color option describes native thresholds without the legacy-only restriction
+PASS the color picker is only available with one text color enabled
 PASS always-yellow overrides colored thresholds
+PASS time-based colors are unavailable while one text color is enabled
+PASS the chosen text color applies natively at 0 seconds
+PASS the chosen text color applies natively at 30 seconds
+PASS the chosen text color applies natively at 59 seconds
+PASS the chosen text color applies natively at 60 seconds
+PASS the chosen text color applies natively at 600 seconds
+PASS the chosen text color applies natively at 6300 seconds
+PASS the color picker shows the saved color
+PASS resetting the color restores yellow natively
+PASS a saved text color is ignored while one text color is off
 PASS disabling color overrides restores native white short timers
 PASS disabling text customization restores both native font objects
 PASS font, size, vertical position and outline option None reach native hover text
@@ -237,7 +248,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:914: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -254,7 +265,7 @@ PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
 BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:252: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
@@ -554,7 +565,18 @@ PASS hover preserves short timer formatting at 5 seconds
 PASS hover preserves short timer formatting at 59 seconds
 PASS colored timers select red, yellow and green bands natively
 PASS color option describes native thresholds without the legacy-only restriction
+PASS the color picker is only available with one text color enabled
 PASS always-yellow overrides colored thresholds
+PASS time-based colors are unavailable while one text color is enabled
+PASS the chosen text color applies natively at 0 seconds
+PASS the chosen text color applies natively at 30 seconds
+PASS the chosen text color applies natively at 59 seconds
+PASS the chosen text color applies natively at 60 seconds
+PASS the chosen text color applies natively at 600 seconds
+PASS the chosen text color applies natively at 6300 seconds
+PASS the color picker shows the saved color
+PASS resetting the color restores yellow natively
+PASS a saved text color is ignored while one text color is off
 PASS disabling color overrides restores native white short timers
 PASS disabling text customization restores both native font objects
 PASS font, size, vertical position and outline option None reach native hover text
@@ -574,7 +596,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:914: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -591,7 +613,7 @@ PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
 BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:252: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
@@ -891,7 +913,18 @@ PASS hover preserves short timer formatting at 5 seconds
 PASS hover preserves short timer formatting at 59 seconds
 PASS colored timers select red, yellow and green bands natively
 PASS color option describes native thresholds without the legacy-only restriction
+PASS the color picker is only available with one text color enabled
 PASS always-yellow overrides colored thresholds
+PASS time-based colors are unavailable while one text color is enabled
+PASS the chosen text color applies natively at 0 seconds
+PASS the chosen text color applies natively at 30 seconds
+PASS the chosen text color applies natively at 59 seconds
+PASS the chosen text color applies natively at 60 seconds
+PASS the chosen text color applies natively at 600 seconds
+PASS the chosen text color applies natively at 6300 seconds
+PASS the color picker shows the saved color
+PASS resetting the color restores yellow natively
+PASS a saved text color is ignored while one text color is off
 PASS disabling color overrides restores native white short timers
 PASS disabling text customization restores both native font objects
 PASS font, size, vertical position and outline option None reach native hover text
@@ -911,7 +944,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:914: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -928,7 +961,7 @@ PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
 BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:252: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions
@@ -1228,7 +1261,18 @@ PASS hover preserves short timer formatting at 5 seconds
 PASS hover preserves short timer formatting at 59 seconds
 PASS colored timers select red, yellow and green bands natively
 PASS color option describes native thresholds without the legacy-only restriction
+PASS the color picker is only available with one text color enabled
 PASS always-yellow overrides colored thresholds
+PASS time-based colors are unavailable while one text color is enabled
+PASS the chosen text color applies natively at 0 seconds
+PASS the chosen text color applies natively at 30 seconds
+PASS the chosen text color applies natively at 59 seconds
+PASS the chosen text color applies natively at 60 seconds
+PASS the chosen text color applies natively at 600 seconds
+PASS the chosen text color applies natively at 6300 seconds
+PASS the color picker shows the saved color
+PASS resetting the color restores yellow natively
+PASS a saved text color is ignored while one text color is off
 PASS disabling color overrides restores native white short timers
 PASS disabling text customization restores both native font objects
 PASS font, size, vertical position and outline option None reach native hover text
@@ -1248,7 +1292,7 @@ PASS BlizzBuffsFacade fallback explains why the existing renderer is used
 PASS native mode resumes when BlizzBuffsFacade is not loaded
 PASS Edit Mode restores Blizzard previews
 PASS collapsed view uses original rendering
-BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:876: simulated enchant metadata failure
+BuffTimers: Native mode stopped: Tests/forever-native-replay.lua:914: simulated enchant metadata failure
 PASS an update failure disables the renderer before deferred cleanup and reports once
 PASS repeated restricted ticks do not rethrow cleanup errors or reveal duplicate original buffs
 PASS failed-renderer cleanup waits for post-combat aura restrictions
@@ -1265,7 +1309,7 @@ PASS opting out hides independent enchant icons
 PASS opt-out restores legacy host capacity for the active layout
 BuffTimers: Native mode stopped: NativeAuras.lua:210: native timer formatter failed its checks
 PASS failed native formatter self-check disables mode without hiding original buffs
-BuffTimers: Native mode stopped: NativeAuras.lua:251: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
+BuffTimers: Native mode stopped: NativeAuras.lua:252: native timer color curve failed its checks at 6300.00s (RGBA 1.000000, 1.000000, 1.000000, 1.000000)
 PASS a client returning white instead of the configured yellow fails the native color check and restores originals
 PASS container belongs to existing buff host
 PASS addon-owned display frames opt into required script restrictions

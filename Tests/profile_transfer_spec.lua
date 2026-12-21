@@ -137,6 +137,59 @@ describe("profile import and export", function()
         assert.is_false(env.addon.db.profile.detailed_time_on_hover)
     end)
 
+    it("exports and imports the chosen text color", function()
+        local color = { r = 0.2, g = 0.4, b = 1 }
+        local exporter = Helpers.loadAddon({ profile = { yellow_text = true, text_color = color } })
+        exporter.addon:ExportProfile()
+        assert.same(color, exporter.serializeRequest.profile.text_color)
+
+        local imported = Helpers.defaultProfile({ yellow_text = true, text_color = { r = 0.2, g = 0.4, b = 1 } })
+        local env = Helpers.loadAddon({
+            deserialize = function()
+                return true, { profile_name = "Blue", profile = imported }
+            end,
+        })
+
+        assert.is_true(env.addon:ImportProfile("BuffTimers:2:^1payload^^"))
+        assert.same(color, env.addon.db.profile.text_color)
+    end)
+
+    it("defaults the text color when importing a profile exported before it existed", function()
+        local imported = Helpers.defaultProfile()
+        imported.text_color = nil
+        local env = Helpers.loadAddon({
+            profile = { text_color = { r = 0, g = 0, b = 1 } },
+            deserialize = function()
+                return true, { profile_name = "Older Profile", profile = imported }
+            end,
+        })
+
+        assert.is_true(env.addon:ImportProfile("BuffTimers:2:^1payload^^"))
+        assert.same({ r = 0.99999779462814, g = 0.81960606575012, b = 0 }, env.addon.db.profile.text_color)
+    end)
+
+    for _, case in ipairs({
+        { "a string", "red" },
+        { "a channel above 1", { r = 1.5, g = 0, b = 0 } },
+        { "a missing channel", { r = 1, g = 0 } },
+    }) do
+        it("rejects a text color with " .. case[1], function()
+            local imported = Helpers.defaultProfile({ text_color = case[2] })
+            local env = Helpers.loadAddon({
+                deserialize = function()
+                    return true, { profile_name = "Bad Color", profile = imported }
+                end,
+            })
+
+            local success, errorCode, field = env.addon:ImportProfile("BuffTimers:2:^1payload^^")
+
+            assert.is_false(success)
+            assert.equals("INVALID_VALUE", errorCode)
+            assert.equals("text_color", field)
+            assert.is_nil(env.profileResetCount)
+        end)
+    end
+
     it("rejects malformed and unsupported strings without changing the profile", function()
         local env = Helpers.loadAddon({ profile = { seconds = true } })
         local originalProfile = env.addon.db.profile

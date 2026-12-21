@@ -65,6 +65,16 @@ local addon = { db = { profile = profile } }
 function addon:NewModule(name) local module = {}; modules[name] = module; return module end
 function addon:GetModule(name) return modules[name] end
 function addon:SetTextCustomizationEnabled(value) self.db.profile.customize_text = value end
+-- Mirrors BuffTimers.lua, which loads before NativeAuras.lua.
+addon.DEFAULT_TEXT_COLOR = { r = 0.99999779462814, g = 0.81960606575012, b = 0 }
+function addon.GetTextColor(settings)
+    local color, default = settings and settings.text_color, addon.DEFAULT_TEXT_COLOR
+    local function channel(value) return type(value) == "number" and value >= 0 and value <= 1 end
+    if type(color) == "table" and channel(color.r) and channel(color.g) and channel(color.b) then
+        return color.r, color.g, color.b
+    end
+    return default.r, default.g, default.b
+end
 local uiOptions
 local locale = setmetatable({}, { __index = function(_, key) return key end })
 local libraries = {
@@ -795,13 +805,41 @@ local curve = child.duration[2].textColor.curve
 check(curve:Evaluate(59)[1] == 1 and curve:Evaluate(59)[2] == 0.1
     and curve:Evaluate(60)[2] > 0.8 and curve:Evaluate(600)[2] == 1,
     "colored timers select red, yellow and green bands natively")
-check(colors.coloredText.desc() == "Use different colors based on remaining time",
+check(colors.coloredText.desc() == "Green at 10 minutes or more, yellow at 1 minute or more, red below 1 minute",
     "color option describes native thresholds without the legacy-only restriction")
+check(not colors.coloredText.disabled() and colors.textColor.disabled() and colors.resetTextColor.disabled(),
+    "the color picker is only available with one text color enabled")
 colors.yellowText.set(nil, true)
 ticker()
 curve = child.duration[2].textColor.curve
 check(curve:Evaluate(0)[2] > 0.8 and curve:Evaluate(600)[1] > 0.99,
     "always-yellow overrides colored thresholds")
+check(colors.coloredText.disabled() and not colors.textColor.disabled(),
+    "time-based colors are unavailable while one text color is enabled")
+colors.textColor.set(nil, 0.2, 0.4, 1)
+ticker()
+curve = child.duration[2].textColor.curve
+local function near(value, expected) return math.abs(value - expected) <= 1 / 255 + 0.000001 end
+for _, seconds in ipairs({ 0, 30, 59, 60, 600, 6300 }) do
+    local c = curve:Evaluate(seconds)
+    check(near(c[1], 0.2) and near(c[2], 0.4) and near(c[3], 1),
+        "the chosen text color applies natively at " .. seconds .. " seconds")
+end
+local r, g, b = colors.textColor.get()
+check(r == 0.2 and g == 0.4 and b == 1, "the color picker shows the saved color")
+colors.resetTextColor.func()
+ticker()
+curve = child.duration[2].textColor.curve
+check(near(curve:Evaluate(6300)[2], 0.81960606575012) and near(curve:Evaluate(10)[3], 0),
+    "resetting the color restores yellow natively")
+colors.textColor.set(nil, 0.2, 0.4, 1)
+colors.yellowText.set(nil, false)
+ticker()
+curve = child.duration[2].textColor.curve
+check(near(curve:Evaluate(59)[1], 1) and near(curve:Evaluate(600)[2], 1) and near(curve:Evaluate(600)[1], 0.1),
+    "a saved text color is ignored while one text color is off")
+colors.yellowText.set(nil, true)
+colors.resetTextColor.func()
 colors.coloredText.set(nil, false)
 colors.yellowText.set(nil, false)
 ticker()

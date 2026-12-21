@@ -15,6 +15,9 @@ local DEFAULT_TEXT_FONT_SIZE = 14
 local DEFAULT_TEXT_FONT_OUTLINE = ""
 BuffTimers.VERTICAL_POSITION_MIN = VERTICAL_POSITION_MIN
 BuffTimers.VERTICAL_POSITION_MAX = VERTICAL_POSITION_MAX
+-- Blizzard's NORMAL_FONT_COLOR, the long-buff timer color.
+local DEFAULT_TEXT_COLOR = { r = 0.99999779462814, g = 0.81960606575012, b = 0 }
+BuffTimers.DEFAULT_TEXT_COLOR = DEFAULT_TEXT_COLOR
 local PROFILE_KEYS = {
     "time_stamp",
     "seconds",
@@ -23,6 +26,7 @@ local PROFILE_KEYS = {
     "detailed_time_on_hover",
     "yellow_text",
     "colored_text",
+    "text_color",
     "customize_text",
     "vertical_position",
     "font",
@@ -42,6 +46,19 @@ local BOOLEAN_PROFILE_KEYS = {
 -- does too. Detect it directly -- BuffFrame.auraFrames replaced the old AuraButton_Update
 -- global we hook below, and project ID alone does not identify the frame implementation.
 local isNotClassic = BuffFrame.auraFrames ~= nil
+
+local function IsColorChannel(value)
+    return type(value) == "number" and value >= 0 and value <= 1
+end
+
+-- The single text color as r, g, b. Falls back to the default for a missing or damaged value.
+function BuffTimers.GetTextColor(profile)
+    local color = profile and profile.text_color
+    if type(color) == "table" and IsColorChannel(color.r) and IsColorChannel(color.g) and IsColorChannel(color.b) then
+        return color.r, color.g, color.b
+    end
+    return DEFAULT_TEXT_COLOR.r, DEFAULT_TEXT_COLOR.g, DEFAULT_TEXT_COLOR.b
+end
 addon.isNotClassic = isNotClassic
 
 -- Keep Blizzard's resolved font object, anchors, and draw layer for each duration region while it is
@@ -205,6 +222,7 @@ function BuffTimers:OnInitialize()
             detailed_time_on_hover = BuffTimersOptions["detailed_time_on_hover"] or false,
             yellow_text = BuffTimersOptions["yellow_text"] or false,
             colored_text = BuffTimersOptions["colored_text"] or false,
+            text_color = { r = DEFAULT_TEXT_COLOR.r, g = DEFAULT_TEXT_COLOR.g, b = DEFAULT_TEXT_COLOR.b },
             customize_text = BuffTimersOptions["customize_text"] or false,
             vertical_position = BuffTimersOptions["vertical_position"] or DEFAULT_TEXT_VERTICAL_POSITION,
             font = DEFAULT_TEXT_FONT,
@@ -256,6 +274,16 @@ local function ValidateImportedProfile(profile)
             return nil, "INVALID_VALUE", key
         end
         validated[key] = value
+    end
+
+    -- Exports created before the custom color existed do not contain the key.
+    local color = profile.text_color
+    if color == nil then
+        validated.text_color = { r = DEFAULT_TEXT_COLOR.r, g = DEFAULT_TEXT_COLOR.g, b = DEFAULT_TEXT_COLOR.b }
+    elseif type(color) == "table" and IsColorChannel(color.r) and IsColorChannel(color.g) and IsColorChannel(color.b) then
+        validated.text_color = { r = color.r, g = color.g, b = color.b }
+    else
+        return nil, "INVALID_VALUE", "text_color"
     end
 
     if not IsIntegerInRange(profile.seconds_threshold, 1, 120) then
@@ -566,7 +594,8 @@ function BuffTimers:SetDurationColor(duration, time)
     end
 
     if self.db.profile.yellow_text then
-        duration:SetTextColor(0.99999779462814, 0.81960606575012, 0, 1)
+        local r, g, b = BuffTimers.GetTextColor(self.db.profile)
+        duration:SetTextColor(r, g, b, 1)
     elseif self.db.profile.colored_text then
         if GetMinutes(time) >= 10 then
             duration:SetTextColor(0.1, 1, 0.1, 1) -- Green
@@ -599,7 +628,8 @@ function BuffTimers.OnAuraDurationUpdate(aura, time)
         -- A fixed color does not need access to the restricted remaining time.
         -- Blizzard reapplies its native color on every duration update.
         if self.db.profile.yellow_text then
-            duration:SetTextColor(0.99999779462814, 0.81960606575012, 0, 1)
+            local r, g, b = BuffTimers.GetTextColor(self.db.profile)
+            duration:SetTextColor(r, g, b, 1)
         end
         if C_StringUtil and C_StringUtil.RemoveContiguousSpaces then
             duration:SetText(C_StringUtil.RemoveContiguousSpaces(duration:GetText(), 0))

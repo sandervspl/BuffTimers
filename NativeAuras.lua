@@ -216,7 +216,8 @@ local function MakeColorCurve(profile, blinking)
     local curve = C_CurveUtil.CreateColorCurve()
     curve:SetType(Enum.LuaCurveType.Step)
     local yellow = { 0.99999779462814, 0.81960606575012, 0 }
-    local short = profile.yellow_text and yellow or (profile.colored_text and { 1, 0.1, 0.1 } or { 1, 1, 1 })
+    local single = profile.yellow_text and { BuffTimers.GetTextColor(profile) } or nil
+    local short = single or (profile.colored_text and { 1, 0.1, 0.1 } or { 1, 1, 1 })
     local function point(seconds, color, alpha)
         curve:AddPoint(seconds, CreateColor(color[1], color[2], color[3], alpha))
     end
@@ -237,7 +238,7 @@ local function MakeColorCurve(profile, blinking)
         end
     end
     point(31, short, 1)
-    point(60, yellow, 1)
+    point(60, single or yellow, 1)
     if profile.colored_text and not profile.yellow_text then
         point(600, { 0.1, 1, 0.1 }, 1)
     end
@@ -253,7 +254,7 @@ local function MakeColorCurve(profile, blinking)
             ("native timer color curve failed its checks at %.2fs (RGBA %.6f, %.6f, %.6f, %.6f)")
                 :format(seconds, r, g, b, a))
     end
-    verify(6300, profile.colored_text and not profile.yellow_text and { 0.1, 1, 0.1 } or yellow, 1)
+    verify(6300, single or (profile.colored_text and { 0.1, 1, 0.1 } or yellow), 1)
     verify(31, short, 1)
     verify(30.25, short, blinking and 0.3 or 1)
     verify(0, short, 1)
@@ -981,6 +982,7 @@ local function Refresh()
         "font", "font_size", "font_outline", "vertical_position" }) do
         parts[#parts + 1] = tostring(profile[key])
     end
+    parts[#parts + 1] = ("%.6f,%.6f,%.6f"):format(BuffTimers.GetTextColor(profile))
     for _, key in ipairs({ "isHorizontal", "addIconsToRight", "addIconsToTop", "iconStride", "iconPadding", "iconScale" }) do
         parts[#parts + 1] = tostring(layout[key])
     end
