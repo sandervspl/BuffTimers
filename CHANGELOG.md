@@ -4,6 +4,9 @@ Player-facing release notes. Add new entries under `## Unreleased`, and rename t
 
 ## Unreleased
 
+- New option: pick your own color for the timer text. Turn on "Use one text color" and choose a color; it stays yellow until you change it.
+- The color options have clearer names: "Always yellow text color" is now "Use one text color", and "Add more colors to the timer" is now "Color by remaining time". Your settings are kept.
+
 ## v2.5.8
 
 - With BetterBlizzFrames, your debuff timers now use your BuffTimers formatting too.

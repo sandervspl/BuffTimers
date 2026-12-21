@@ -169,6 +169,33 @@ describe("BuffTimers duration colors", function()
         end)
     end
 
+    it("uses the chosen text color at every duration", function()
+        env.addon.db.profile.yellow_text = true
+        env.addon.db.profile.text_color = { r = 0.2, g = 0.4, b = 1 }
+
+        for _, seconds in ipairs({ 5, 59, 60, 6300 }) do
+            env.addon:SetDurationColor(duration, seconds)
+            assert.same({ 0.2, 0.4, 1, 1 }, duration.color)
+        end
+    end)
+
+    it("ignores the chosen text color while one text color is off", function()
+        env.addon.db.profile.text_color = { r = 0.2, g = 0.4, b = 1 }
+
+        env.addon:SetDurationColor(duration, 60)
+
+        assert.same({ 0.99999779462814, 0.81960606575012, 0, 1 }, duration.color)
+    end)
+
+    it("falls back to yellow for a damaged saved color", function()
+        env.addon.db.profile.yellow_text = true
+        env.addon.db.profile.text_color = { r = 2, g = "x" }
+
+        env.addon:SetDurationColor(duration, 10)
+
+        assert.same({ 0.99999779462814, 0.81960606575012, 0, 1 }, duration.color)
+    end)
+
     it("gives always-yellow precedence over colored bands", function()
         env.addon.db.profile.yellow_text = true
         env.addon.db.profile.colored_text = true
