@@ -48,6 +48,43 @@ addon.isNotClassic = isNotClassic
 -- customized. These values can vary by locale and by the modern aura-frame layout.
 local nativeDurationStyles = setmetatable({}, { __mode = "k" })
 local hoveredAuras = setmetatable({}, { __mode = "k" })
+local buffFrameButtons = setmetatable({}, { __mode = "k" })
+local fontRevision = 0
+
+local function InvalidateDurationFonts()
+    fontRevision = fontRevision + 1
+end
+
+local function InvalidateFrameDurationStyles(frame)
+    local auras = frame and frame.auraFrames
+    if not auras then
+        return
+    end
+    for i = 1, #auras do
+        local duration = auras[i].Duration
+        local style = duration and nativeDurationStyles[duration]
+        if style then
+            style.applied = false
+        end
+    end
+end
+
+local function InvalidateContainerDurationStyles(container)
+    local parent = container and container.GetParent and container:GetParent()
+    if parent and parent.auraFrames then
+        InvalidateFrameDurationStyles(parent)
+        return
+    end
+    for _, style in pairs(nativeDurationStyles) do
+        style.applied = false
+    end
+end
+
+local function OnEditModeAuraButtons(frame)
+    if frame and frame.IsEditing and frame:IsEditing() then
+        InvalidateFrameDurationStyles(frame)
+    end
+end
 
 local function OnAuraEnter(aura)
     hoveredAuras[aura] = true
@@ -83,6 +120,7 @@ local function CaptureNativeDurationStyle(aura, duration)
     end
 
     nativeDurationStyles[duration] = style
+    return style
 end
 
 local function RestoreNativeDurationStyle(duration)
@@ -133,35 +171,65 @@ local function RestoreNativeDurationStyle(duration)
 
 end
 
-local function ApplyDurationTextStyle(self, aura, duration)
-    if not self.db.profile.customize_text then
+local function ApplyDurationTextStyle(self, aura, duration, force)
+    local profile = self.db.profile
+    if not profile.customize_text then
         RestoreNativeDurationStyle(duration)
         return
     end
 
-    if not nativeDurationStyles[duration] then
-        CaptureNativeDurationStyle(aura, duration)
+    local style = nativeDurationStyles[duration]
+    if not style then
+        style = CaptureNativeDurationStyle(aura, duration)
+    end
+
+    local verticalPosition = profile.vertical_position
+
+    if isNotClassic and verticalPosition == -40 then
+        verticalPosition = -39.9
+    end
+
+    -- "" (None) must be passed as nil, and the old "THICK" preset isn't a real font
+    -- flag ("THICKOUTLINE" is); the modern client's SetFont rejects both, so normalize.
+    local outline = profile.font_outline
+    if outline == "THICK" then outline = "THICKOUTLINE" end
+    local normalizedOutline = outline ~= "" and outline or nil
+    local fontName = profile.font
+    local fontSize = profile.font_size
+
+    if not force
+        and style.applied
+        and style.appliedFontRevision == fontRevision
+        and style.appliedAura == aura
+        and style.appliedVerticalPosition == verticalPosition
+        and style.appliedFont == fontName
+        and style.appliedFontSize == fontSize
+        and style.appliedFontOutline == normalizedOutline
+    then
+        return
     end
 
     -- Blizzard puts duration text in BACKGROUND and weapon-enchant borders in OVERLAY.
     -- Custom positioning can overlap the border, so draw the text above it.
     duration:SetDrawLayer("OVERLAY", 1)
 
-    local verticalPosition = self.db.profile.vertical_position
-
-    if isNotClassic and verticalPosition == -40 then
-        verticalPosition = -39.9
-    end
-
     duration:ClearAllPoints()
     duration:SetPoint("BOTTOM", aura, "TOP", 0, verticalPosition)
 
-    local fontPath = BuffTimersLibSharedMedia:Fetch("font", self.db.profile.font)
-    -- "" (None) must be passed as nil, and the old "THICK" preset isn't a real font
-    -- flag ("THICKOUTLINE" is); the modern client's SetFont rejects both, so normalize.
-    local outline = self.db.profile.font_outline
-    if outline == "THICK" then outline = "THICKOUTLINE" end
-    duration:SetFont(fontPath, self.db.profile.font_size, outline ~= "" and outline or nil)
+    local fontPath = style.appliedFontPath
+    if style.appliedFontRevision ~= fontRevision or style.appliedFont ~= fontName or not fontPath then
+        fontPath = BuffTimersLibSharedMedia:Fetch("font", fontName)
+    end
+    duration:SetFont(fontPath, fontSize, normalizedOutline)
+
+    style.applied = true
+    style.appliedFontRevision = fontRevision
+    style.appliedAura = aura
+    style.appliedVerticalPosition = verticalPosition
+    style.appliedFont = fontName
+    style.appliedFontPath = fontPath
+    style.appliedFontSize = fontSize
+    style.appliedFontOutline = normalizedOutline
 end
 
 function BuffTimers:SetTextCustomizationEnabled(enabled)
@@ -389,12 +457,21 @@ function BuffTimers:ImportProfile(exportString)
 end
 
 function BuffTimers:OnEnable()
+    if BuffTimersLibSharedMedia and BuffTimersLibSharedMedia.RegisterCallback then
+        BuffTimersLibSharedMedia.RegisterCallback(self, "LibSharedMedia_Registered", InvalidateDurationFonts)
+    end
+
     -- Hook the functions when addon is enabled
     if isNotClassic then
         -- Blizzard's OnUpdate already calls UpdateDuration for every timed aura type.
         local frames = { BuffFrame, DebuffFrame }
         for i = 1, #frames do
-            for _, button in ipairs(frames[i].auraFrames or {}) do
+            local frame = frames[i]
+            local isBuffFrame = frame == BuffFrame
+            for _, button in ipairs(frame.auraFrames or {}) do
+                if isBuffFrame then
+                    buffFrameButtons[button] = true
+                end
                 if button.UpdateDuration then
                     hooksecurefunc(button, "UpdateDuration", self.OnAuraDurationUpdate)
                     if button.HookScript then
@@ -408,6 +485,12 @@ function BuffTimers:OnEnable()
                 if SMALLER_AURA_DURATION_FONT_MIN_THRESHOLD and button.OnUpdate then
                     hooksecurefunc(button, "OnUpdate", self.OnAuraFrameUpdate)
                 end
+            end
+            if frame.AuraContainer and frame.AuraContainer.UpdateGridLayout then
+                hooksecurefunc(frame.AuraContainer, "UpdateGridLayout", InvalidateContainerDurationStyles)
+            end
+            if frame.TryEditModeUpdateAuraButtons then
+                hooksecurefunc(frame, "TryEditModeUpdateAuraButtons", OnEditModeAuraButtons)
             end
         end
     else
@@ -557,14 +640,15 @@ function BuffTimers:FormatDetailedTime(time)
     return ("%02d"):format(seconds)
 end
 
-function BuffTimers:SetDurationColor(duration, time)
-    -- TBCC introduced a bug (?) where the timer starts ticking down in seconds at 90 seconds instead of 60 seconds
-    -- Which also means the time will be white from 90 seconds
-    -- This should force the text to be yellow until < 60 seconds
-    if time >= 60 then
-        duration:SetTextColor(0.99999779462814, 0.81960606575012, 0, 1)
+local function FormatAuraDuration(self, aura, time)
+    if self.db.profile.detailed_time_on_hover and time >= 60 and
+        (hoveredAuras[aura] or aura:IsMouseOver()) then
+        return self:FormatDetailedTime(time)
     end
+    return self:FormatTime(time)
+end
 
+function BuffTimers:SetDurationColor(duration, time)
     if self.db.profile.yellow_text then
         duration:SetTextColor(0.99999779462814, 0.81960606575012, 0, 1)
     elseif self.db.profile.colored_text then
@@ -575,15 +659,22 @@ function BuffTimers:SetDurationColor(duration, time)
         else
             duration:SetTextColor(1, 0.1, 0.1, 1) -- Red
         end
+    elseif time >= 60 then
+        -- TBCC introduced a bug (?) where the timer starts ticking down in seconds at 90 seconds instead of 60 seconds
+        -- Which also means the time will be white from 90 seconds
+        -- This should force the text to be yellow until < 60 seconds
+        duration:SetTextColor(0.99999779462814, 0.81960606575012, 0, 1)
     end
 end
 
 function BuffTimers.OnAuraDurationUpdate(aura, time)
-    local duration = isNotClassic and aura.Duration or aura.duration
     local self = BuffTimers
 
     if isNotClassic then
         if aura.isExample then
+            return
+        end
+        if self.nativeOriginalsHidden and buffFrameButtons[aura] then
             return
         end
         if CVarCallbackRegistry and not CVarCallbackRegistry:GetCVarValueBool("buffDurations") then
@@ -591,6 +682,7 @@ function BuffTimers.OnAuraDurationUpdate(aura, time)
         end
     end
 
+    local duration = isNotClassic and aura.Duration or aura.duration
     ApplyDurationTextStyle(self, aura, duration)
 
     -- This string operation explicitly permits secret arguments from addon code.
@@ -608,13 +700,7 @@ function BuffTimers.OnAuraDurationUpdate(aura, time)
     end
 
     if time then
-        local ok, result = pcall(function()
-            if self.db.profile.detailed_time_on_hover and time >= 60 and
-                (hoveredAuras[aura] or aura:IsMouseOver()) then
-                return self:FormatDetailedTime(time)
-            end
-            return self:FormatTime(time)
-        end)
+        local ok, result = pcall(FormatAuraDuration, self, aura, time)
 
         if ok and result then
             duration:SetText(result)
@@ -627,7 +713,10 @@ function BuffTimers.OnAuraDurationUpdate(aura, time)
 end
 
 function BuffTimers.OnAuraFrameUpdate(aura)
-    ApplyDurationTextStyle(BuffTimers, aura, aura.Duration)
+    if BuffTimers.nativeOriginalsHidden and buffFrameButtons[aura] then
+        return
+    end
+    ApplyDurationTextStyle(BuffTimers, aura, aura.Duration, true)
 end
 
 function BuffTimers.OnAuraUpdate(auraSlot, index, filter)
