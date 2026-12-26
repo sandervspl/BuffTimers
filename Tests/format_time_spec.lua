@@ -177,4 +177,17 @@ describe("BuffTimers duration colors", function()
 
         assert.same({ 0.99999779462814, 0.81960606575012, 0, 1 }, duration.color)
     end)
+
+    it("sets text color only once when at or above one minute", function()
+        env.addon.db.profile.colored_text = true
+        env.addon:SetDurationColor(duration, 600)
+        assert.equals(1, #duration.colorCalls)
+        assert.same({ 0.1, 1, 0.1, 1 }, duration.color)
+
+        duration = Helpers.newDuration()
+        env.addon.db.profile.yellow_text = true
+        env.addon:SetDurationColor(duration, 120)
+        assert.equals(1, #duration.colorCalls)
+        assert.same({ 0.99999779462814, 0.81960606575012, 0, 1 }, duration.color)
+    end)
 end)
