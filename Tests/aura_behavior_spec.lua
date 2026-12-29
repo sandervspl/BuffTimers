@@ -293,6 +293,113 @@ describe("BuffTimers.OnAuraDurationUpdate", function()
         assert.same({ "Fonts\\FRIZQT__.TTF", 10 }, duration.font)
         assert.equals(18, env.addon.db.profile.font_size)
     end)
+
+    it("caches custom text style across unchanged duration ticks and reapplies on changes", function()
+        local duration = Helpers.newDuration()
+        local setFontCalls = 0
+        local originalSetFont = duration.SetFont
+        function duration:SetFont(...)
+            setFontCalls = setFontCalls + 1
+            originalSetFont(self, ...)
+        end
+
+        local buffButton = {
+            Duration = duration,
+            UpdateDuration = function() end,
+        }
+        local env = Helpers.loadAddon({
+            modern = true,
+            modernFrames = { buffs = { buffButton } },
+            profile = {
+                customize_text = true,
+                vertical_position = -45,
+                font = "Mock Font",
+                font_size = 18,
+                font_outline = "OUTLINE",
+            },
+        })
+        local container = {
+            GetParent = function() return _G.BuffFrame end,
+            UpdateGridLayout = function() end,
+        }
+        _G.BuffFrame.AuraContainer = container
+        local gridHook
+        _G.hooksecurefunc = function(obj, name, cb)
+            if obj == container and name == "UpdateGridLayout" then
+                gridHook = cb
+            end
+        end
+
+        env.addon:OnEnable()
+
+        env.addon.OnAuraDurationUpdate(buffButton, 120)
+        env.addon.OnAuraDurationUpdate(buffButton, 119)
+        env.addon.OnAuraDurationUpdate(buffButton, 118)
+
+        assert.equals(1, duration.clearAllPointsCount)
+        assert.equals(1, setFontCalls)
+        assert.equals(1, #env.mediaQueries)
+
+        env.addon.db.profile.font_size = 20
+        env.addon.OnAuraDurationUpdate(buffButton, 117)
+
+        assert.equals(2, duration.clearAllPointsCount)
+        assert.equals(2, setFontCalls)
+        assert.equals(1, #env.mediaQueries)
+        assert.same({ "Fonts\\Mock.ttf", 20, "OUTLINE" }, duration.font)
+
+        -- Blizzard's UpdateGridLayout resets duration anchors; the cache must invalidate.
+        duration:ClearAllPoints()
+        duration:SetPoint("TOP", buffButton, "BOTTOM", 0, 0)
+        gridHook(container)
+        env.addon.OnAuraDurationUpdate(buffButton, 116)
+
+        assert.same({ "BOTTOM", buffButton, "TOP", 0, -45 }, duration.point)
+        assert.equals(3, setFontCalls)
+        assert.equals(1, #env.mediaQueries)
+    end)
+
+    it("skips hidden original BuffFrame buttons while keeping DebuffFrame active", function()
+        local buffDuration = Helpers.newDuration()
+        local debuffDuration = Helpers.newDuration()
+        local buffButton = {
+            Duration = buffDuration,
+            UpdateDuration = function() end,
+        }
+        local debuffButton = {
+            Duration = debuffDuration,
+            UpdateDuration = function() end,
+        }
+        local env = Helpers.loadAddon({
+            modern = true,
+            modernFrames = {
+                buffs = { buffButton },
+                debuffs = { debuffButton },
+            },
+            profile = {
+                customize_text = true,
+                font = "Mock Font",
+                font_size = 18,
+            },
+        })
+        env.addon:OnEnable()
+
+        env.addon.nativeOriginalsHidden = true
+        env.addon.OnAuraDurationUpdate(buffButton, 90)
+        env.addon.OnAuraDurationUpdate(debuffButton, 90)
+
+        assert.is_nil(buffDuration.text)
+        assert.equals(0, buffDuration.showCount)
+        assert.equals("2m", debuffDuration.text)
+        assert.equals(1, debuffDuration.showCount)
+        assert.equals(1, #env.mediaQueries)
+
+        env.addon.nativeOriginalsHidden = false
+        env.addon.OnAuraDurationUpdate(buffButton, 90)
+
+        assert.equals("2m", buffDuration.text)
+        assert.equals(1, buffDuration.showCount)
+    end)
 end)
 
 describe("BuffTimers.OnAuraUpdate on legacy clients", function()

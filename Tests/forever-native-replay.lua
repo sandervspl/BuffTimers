@@ -182,7 +182,7 @@ C_StringUtil = { CreateNumericRuleFormatter = function()
     }
 end }
 
-local hoverUpdate, hoverScript
+local hoverUpdate, hoverScript, visualDriver
 local mouseover = {}
 local mouseOn, mouseOff = {}, {}
 local alphaTokens = {}
@@ -309,7 +309,11 @@ function CreateFrame(frameType, _, parent, template)
     end
     if frameType == "Frame" then
         if not parent then
-            local driver = { events = {} }
+            local driver = { events = {}, shown = true }
+            visualDriver = driver
+            function driver:Show() self.shown = true end
+            function driver:Hide() self.shown = false end
+            function driver:IsShown() return self.shown end
             function driver:SetScript(name, callback)
                 if name == "OnUpdate" then
                     -- hoverUpdate() stands for a frame long enough to refresh; hoverScript gets real frame times.
@@ -430,6 +434,8 @@ check(not SlashCmdList.BUFFTIMERSNATIVE and not SLASH_BUFFTIMERSNATIVE1, "native
 check(root and root.enabled and BuffTimersNativeDB.enabled, "native mode starts enabled without a saved preference")
 check(root.enabled and root.filter == "HELPFUL" and root.unit == "player", "enabling delegates real player buffs to native container")
 check(legacy.alpha == 0 and not legacy.mouse and private.alpha == 1, "only original buff buttons are suppressed")
+check(addon.nativeOriginalsHidden == true and visualDriver.shown == true,
+    "active native renderer flags hidden originals and runs the visual driver while blinking is enabled")
 check(BuffFrame.size[2] == 225, "fixed host capacity reserves room for full buffs plus all weapon enchants")
 local secret = setmetatable({}, { __tostring = function() error("secret conversion") end })
 legacy:SetAlpha(secret)
@@ -495,6 +501,7 @@ hoverUpdate()
 check(not blinking.get() and root.enabled and child.icon.alpha == 1 and child.count.alpha == 1
     and child.duration[2].textColor.curve:Evaluate(30.25)[4] == 1,
     "turning blinking off immediately restores full icon, stack and timer opacity")
+check(not visualDriver.shown, "visual driver sleeps when blinking, detailed hover and extra enchants are all off")
 local enchantArt = #iconFrames > 0 and iconFrames[1].textures[1] or root.children[3].icon
 check(enchantArt.alpha == 1 and child.duration[2].textColor.curve:Evaluate(6300)[3] == 0,
     "disabling blinking also stops weapon enchant flashes without changing long-buff yellow")
@@ -509,6 +516,7 @@ blinking.set(nil, true)
 hoverUpdate()
 check(blinking.get() and math.abs(child.icon.alpha - 0.3) < 0.000001,
     "turning blinking back on restores the expiration pulse")
+check(visualDriver.shown, "turning blinking back on wakes the visual driver")
 -- Once a restriction (combat, a PvP match) is enforced, warning updates stop
 -- reaching restricted buttons, so an icon mid-pulse would stay faded until it
 -- ends. Reset opacity while the Activating state still permits access.
@@ -902,6 +910,8 @@ toggle.set(nil, false)
 check(not toggle.get() and nativeGroup.args.status.hidden() and nativeGroup.args.status.name() == "",
     "options toggle persists disabled state without redundant status text")
 check(not root.enabled and legacy.alpha == 1 and legacy.mouse, "explicit opt-out restores originals")
+check(addon.nativeOriginalsHidden == false and not visualDriver.shown,
+    "opt-out clears hidden-originals flag and stops the visual driver")
 for _, frame in ipairs(iconFrames) do check(not frame.parent.shown[1], "opting out hides independent enchant icons") end
 check(BuffFrame.size[1] == 1072.5, "opt-out restores legacy host capacity for the active layout")
 failFormatter = true

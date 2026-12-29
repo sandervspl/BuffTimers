@@ -12,6 +12,7 @@ local root, hoverRoot, enchantHost, current, applied, active, timer, hoverDriver
 local originalsHidden = false
 local available = false
 local buttons = {}
+local warningButtons = {}
 local enchantIcons = {}
 -- Per weapon slot. The native container shows one enchant per slot (imbues win),
 -- so further enchants on the same weapon (Forever: an imbue plus an oil) are
@@ -20,10 +21,46 @@ local enchantSlots = {}
 local suppressingAlpha = false
 local bbfEntries = setmetatable({}, { __mode = "k" })
 local bbfActive, bbfBusy, bbfHooked = false, false, false
+local hasVisibleExtraEnchants = false
+local hoverActive = false
+local hoverDriverShown = nil
 local RestoreBBF, RefreshBBF, SafeRefresh
 -- Warning flashes and the hover swap are refreshed this often instead of on every
 -- rendered frame: each refresh walks every buff button.
 local VISUAL_INTERVAL = 1 / 30
+local sinceVisuals = VISUAL_INTERVAL
+local appliedValues = {}
+local PROFILE_SIGNATURE_KEYS = {
+    "time_stamp", "seconds", "seconds_threshold", "milliseconds",
+    "yellow_text", "colored_text", "customize_text", "detailed_time_on_hover",
+    "font", "font_size", "font_outline", "vertical_position",
+}
+local LAYOUT_SIGNATURE_KEYS = {
+    "isHorizontal", "addIconsToRight", "addIconsToTop",
+    "iconStride", "iconPadding", "iconScale",
+}
+BuffTimers.nativeOriginalsHidden = false
+
+local function NeedsVisualDriver()
+    if not active or not current then return false end
+    if bbfActive then return true end
+    if current.blink then return true end
+    if current.profile.detailed_time_on_hover and current.showDurations then return true end
+    return hasVisibleExtraEnchants
+end
+
+local function SyncVisualDriver()
+    if not hoverDriver then return end
+    local needed = NeedsVisualDriver()
+    if needed == hoverDriverShown then return end
+    hoverDriverShown = needed
+    if needed then
+        sinceVisuals = VISUAL_INTERVAL
+        if hoverDriver.Show then hoverDriver:Show() end
+    else
+        if hoverDriver.Hide then hoverDriver:Hide() end
+    end
+end
 
 local function BBFHost()
     local host = BBF and BBF.auraHosts and BBF.auraHosts.playerBuffs
@@ -123,6 +160,9 @@ local function Restore()
     -- Stop addon-driven work first, even if native cleanup must wait. Keep the
     -- separate originalsHidden flag until the original display is restored.
     active = false
+    hasVisibleExtraEnchants = false
+    hoverActive = false
+    SyncVisualDriver()
     if ConfigurationRestricted() then return end
     if RestoreBBF then RestoreBBF() end
     if (root and not CanAccess(root)) or (hoverRoot and not CanAccess(hoverRoot))
@@ -138,8 +178,23 @@ local function Restore()
     -- This parent has no anchors into native aura objects. Hiding it needs no
     -- calls on the individual enchant frames, which may have become forbidden.
     if enchantHost then enchantHost:Hide() end
+    for i = 1, #enchantIcons do
+        enchantIcons[i].appliedShown = nil
+        enchantIcons[i].appliedTexture = nil
+    end
+    for _, state in pairs(enchantSlots) do
+        local extras = state.extras
+        for i = 1, #extras do
+            local extra = extras[i]
+            extra.visible = false
+            extra.shown = nil
+            extra.appliedTexture = nil
+            extra.appliedCharges = nil
+        end
+    end
     if originalsHidden then
         originalsHidden = false
+        BuffTimers.nativeOriginalsHidden = false
         SetOriginalsVisible(true)
         if not BBFHost() then ResizeHost(BuffFrame.maxAuras) end
     end
@@ -356,7 +411,10 @@ end
 local function RefreshBBFImbues()
     if not bbfActive or not current then return end
     local host = BBFHost()
-    for _, button in ipairs(host and host.imbueHolder and host.imbueHolder.bbfButtons or {}) do
+    local imbueButtons = host and host.imbueHolder and host.imbueHolder.bbfButtons
+    if not imbueButtons then return end
+    for i = 1, #imbueButtons do
+        local button = imbueButtons[i]
         if CanAccess(button) then ConfigureBBFButton(button, host.enchantStyle) end
     end
 end
@@ -475,10 +533,12 @@ local function HookBBF()
 end
 
 local function UpdateBBFVisuals()
-    if not bbfActive or not active then return end
+    if not bbfActive or not active or not current then return end
     -- These are BBF's ordinary weapon-enchant cells, not private aura buttons.
     -- New imbues can appear in combat; configure them without aura enumeration.
     RefreshBBFImbues()
+    local blink = current.blink
+    local showHover = current.profile.detailed_time_on_hover and current.showDurations
     for _, entry in pairs(bbfEntries) do
         local text, hover, cooldown = entry.text, entry.hoverText, entry.cooldown
         if entry.managed and CanAccess(text) and CanAccess(entry.compact) and CanAccess(hover)
@@ -487,19 +547,32 @@ local function UpdateBBFVisuals()
                 entry.binding:SetEnabled(true)
                 cooldown:SetCooldownFromDurationObject(entry.duration, true)
             end
-            local r, g, b, a = text:GetTextColor()
-            local timed = cooldown:IsShown()
-            for _, region in ipairs(entry.art) do
-                if CanAccess(region) then region:SetAlphaFromBoolean(timed, a, 1) end
-            end
-            hover:SetTextColor(r, g, b, a)
-            if current.profile.detailed_time_on_hover and current.showDurations and entry.style.showTimerText ~= false then
-                local over = entry.hit:IsMouseOver()
-                entry.compact:SetAlphaFromBoolean(over, 0, 1)
-                hover:SetAlphaFromBoolean(over, 1, 0)
-            else
+            local wantHover = showHover and entry.style.showTimerText ~= false
+            if blink or wantHover then
+                local r, g, b, a = text:GetTextColor()
+                if blink then
+                    local timed = cooldown:IsShown()
+                    local art = entry.art
+                    for i = 1, #art do
+                        local region = art[i]
+                        if CanAccess(region) then region:SetAlphaFromBoolean(timed, a, 1) end
+                    end
+                end
+                if wantHover then
+                    hover:SetTextColor(r, g, b, a)
+                    local over = entry.hit:IsMouseOver()
+                    entry.compact:SetAlphaFromBoolean(over, 0, 1)
+                    hover:SetAlphaFromBoolean(over, 1, 0)
+                    entry.hoverShown = true
+                elseif entry.hoverShown then
+                    entry.compact:SetAlpha(1)
+                    hover:SetAlpha(0)
+                    entry.hoverShown = false
+                end
+            elseif entry.hoverShown then
                 entry.compact:SetAlpha(1)
                 hover:SetAlpha(0)
+                entry.hoverShown = false
             end
         end
     end
@@ -608,7 +681,8 @@ local function InitializeButton(button, enchant, hover, container)
             image:SetAllPoints()
             frame:Hide()
             enchantIcons[#enchantIcons + 1] = { frame = frame, texture = image, state = state,
-                inventorySlot = state.inventorySlot, weaponSlot = state.weaponSlot }
+                inventorySlot = state.inventorySlot, weaponSlot = state.weaponSlot,
+                pendingExtras = {}, pendingExtraCount = 0, appliedShown = false }
         else
             button:SetIcon(icon)
             warningArt[#warningArt + 1] = icon
@@ -660,6 +734,7 @@ local function InitializeButton(button, enchant, hover, container)
         cooldown:SetAlpha(0)
         button:SetDurationCooldown(cooldown)
         entry.warningCooldown = cooldown
+        warningButtons[#warningButtons + 1] = entry
     end
     buttons[#buttons + 1] = entry
     -- Containers created while the addon loads have no configuration yet;
@@ -668,15 +743,18 @@ local function InitializeButton(button, enchant, hover, container)
 end
 
 local function UpdateWarnings()
-    if not active or bbfActive then return end
-    for _, entry in ipairs(buttons) do
+    if not active or bbfActive or not current or not current.blink then return end
+    for i = 1, #warningButtons do
+        local entry = warningButtons[i]
         local cooldown = entry.warningCooldown
-        if cooldown and CanAccess(cooldown) and CanAccess(entry.text) then
+        if CanAccess(cooldown) and CanAccess(entry.text) then
             local _, _, _, alpha = entry.text:GetTextColor()
             -- Both values can be secret. Only native display setters consume
             -- them; no comparison, arithmetic, or branching on aura state.
             local timed = cooldown:IsShown()
-            for _, region in ipairs(entry.warningArt) do
+            local warningArt = entry.warningArt
+            for j = 1, #warningArt do
+                local region = warningArt[j]
                 if CanAccess(region) then region:SetAlphaFromBoolean(timed, alpha, 1) end
             end
         end
@@ -689,20 +767,45 @@ end
 -- enforced, so full opacity can still be restored then.
 local function ResetWarningArt()
     if not active then return end
-    for _, entry in ipairs(buttons) do ResetAlpha(entry.warningArt) end
+    for i = 1, #warningButtons do ResetAlpha(warningButtons[i].warningArt) end
     for _, entry in pairs(bbfEntries) do
         if entry.managed then ResetAlpha(entry.art) end
     end
 end
 
+local function ResetHoverAlpha()
+    for i = 1, #buttons do
+        if not CanAccess(buttons[i].textFrame) then return false end
+    end
+    for i = 1, #buttons do
+        local entry = buttons[i]
+        entry.textFrame:SetAlpha(entry.hover and 0 or 1)
+    end
+    return true
+end
+
 local function UpdateHover()
-    if not active or bbfActive or not current.showDurations or not current.profile.detailed_time_on_hover then return end
+    if not active or bbfActive or not current or not current.showDurations or not current.profile.detailed_time_on_hover then
+        return
+    end
+    if BuffFrame.IsMouseOver then
+        local nearBuffs = BuffFrame:IsMouseOver(96, -96, -96, 96)
+        if not Secret(nearBuffs) and not nearBuffs then
+            if hoverActive and ResetHoverAlpha() then
+                hoverActive = false
+            end
+            return
+        end
+    end
     -- Keep both labels in their previous state if any related frame is locked;
     -- updating only one side of the swap could expose overlapping text.
-    for _, entry in ipairs(buttons) do
+    for i = 1, #buttons do
+        local entry = buttons[i]
         if not CanAccess(entry.textFrame) or not CanAccess(entry.hoverRegion) then return end
     end
-    for _, entry in ipairs(buttons) do
+    hoverActive = true
+    for i = 1, #buttons do
+        local entry = buttons[i]
         -- Mouseover can be secret when anchored to a secret layout. Pass
         -- it straight to the native alpha setter; never branch on it in Lua.
         entry.textFrame:SetAlphaFromBoolean(entry.hoverRegion:IsMouseOver(),
@@ -787,7 +890,7 @@ local function CreateExtraEnchant()
     hit:SetAllPoints(frame)
     frame:Hide()
     return { frame = frame, icon = icon, border = border, count = count, text = text, detail = detail,
-        hit = hit, art = { icon, border, count } }
+        hit = hit, art = { icon, border, count }, shown = false }
 end
 
 local function ConfigureExtraEnchant(extra, state, index)
@@ -837,10 +940,12 @@ local function RenderExtraEnchant(extra, now)
 end
 
 local function UpdateExtraEnchants()
-    if not active or bbfActive or not current then return end
+    if not active or bbfActive or not current or not hasVisibleExtraEnchants then return end
     local now = GetTime()
     for _, state in pairs(enchantSlots) do
-        for _, extra in ipairs(state.extras) do
+        local extras = state.extras
+        for i = 1, #extras do
+            local extra = extras[i]
             if extra.visible and ExtraAccessible(extra) then RenderExtraEnchant(extra, now) end
         end
     end
@@ -867,78 +972,134 @@ end
 
 local function UpdateEnchantIcons()
     if not active or bbfActive then return end
+    if #enchantIcons == 0 then return end
     local spellIcons = CVarCallbackRegistry:GetCVarValueBool("displayTemporaryEnchantIcon")
-    local slots = {}
-    for _, entry in ipairs(enchantIcons) do
+    local spanNeedsUpdate = false
+    local anyExtraShown = false
+    for i = 1, #enchantIcons do
+        local entry = enchantIcons[i]
         local state = entry.state
         local info = C_PaperDollInfo.GetTemporaryEnchantmentInfo(entry.inventorySlot)
-        local selected, extras = nil, {}
+        local selected
+        local pendingExtras = entry.pendingExtras
+        local prevCount = entry.pendingExtraCount
+        local extraCount = 0
         if info and not Secret(info.enchantID) then
-            for _, enchant in ipairs(C_Item.GetWeaponEnchantInfo(entry.weaponSlot)) do
+            local enchants = C_Item.GetWeaponEnchantInfo(entry.weaponSlot)
+            for j = 1, #enchants do
+                local enchant = enchants[j]
                 -- Documented as public; if a client ever returns secrets, show
                 -- no extras rather than comparing them.
                 if Secret(enchant.hasEnchant) or Secret(enchant.enchantID) or Secret(enchant.timeLeft)
                     or Secret(enchant.charges) then
                     selected = nil
+                    extraCount = 0
                     break
                 end
                 if enchant.hasEnchant then
                     if not selected and enchant.enchantID == info.enchantID then
                         selected = enchant
                     else
-                        extras[#extras + 1] = enchant
+                        extraCount = extraCount + 1
+                        pendingExtras[extraCount] = enchant
                     end
                 end
             end
             -- Without the native cell's enchant in the list, extras could
             -- duplicate it.
-            if not selected then extras = {} end
+            if not selected then extraCount = 0 end
         end
-        state.want = #extras + 1
-        slots[#slots + 1] = { entry = entry, info = info, selected = selected, extras = extras }
+        for j = extraCount + 1, prevCount do
+            pendingExtras[j] = nil
+        end
+        entry.pendingInfo = info
+        entry.pendingSelected = selected
+        entry.pendingExtraCount = extraCount
+        state.want = extraCount + 1
+        if state.want ~= state.span then spanNeedsUpdate = true end
     end
-    ApplyEnchantSpans()
-    local now = GetTime()
-    for _, slot in ipairs(slots) do
-        local entry, state = slot.entry, slot.entry.state
-        -- A frame being addon-created does not guarantee continued access once
-        -- it depends on native aura layout. Keep its last icon until accessible.
-        if CanAccess(entry.frame) and CanAccess(entry.texture) then
-            if slot.info then
-                local texture = GetInventoryItemTexture("player", entry.inventorySlot)
-                if spellIcons and slot.selected then texture = slot.selected.enchantIconID end
-                entry.texture:SetTexture(texture)
-                entry.frame:Show()
-            else
+    if spanNeedsUpdate then ApplyEnchantSpans() end
+    local now
+    for i = 1, #enchantIcons do
+        local entry = enchantIcons[i]
+        local state = entry.state
+        local info = entry.pendingInfo
+        local selected = entry.pendingSelected
+        entry.pendingInfo = nil
+        entry.pendingSelected = nil
+        if info then
+            local texture = (spellIcons and selected) and selected.enchantIconID
+                or GetInventoryItemTexture("player", entry.inventorySlot)
+            if texture ~= entry.appliedTexture or entry.appliedShown ~= true then
+                -- A frame being addon-created does not guarantee continued access once
+                -- it depends on native aura layout. Keep its last icon until accessible.
+                if CanAccess(entry.frame) and CanAccess(entry.texture) then
+                    entry.texture:SetTexture(texture)
+                    entry.frame:Show()
+                    entry.appliedTexture = texture
+                    entry.appliedShown = true
+                end
+            end
+        elseif entry.appliedShown ~= false then
+            if CanAccess(entry.frame) and CanAccess(entry.texture) then
                 entry.frame:Hide()
+                entry.appliedShown = false
+                entry.appliedTexture = nil
             end
         end
-        local shown = math.min(#slot.extras, state.span - 1)
-        for index = 1, math.max(shown, #state.extras) do
-            local extra = state.extras[index]
-            if index <= shown and not extra then
-                extra = CreateExtraEnchant()
-                state.extras[index] = extra
-            end
-            if extra and ExtraAccessible(extra) then
-                local enchant = slot.extras[index]
-                if index <= shown then
-                    if extra.config ~= current then ConfigureExtraEnchant(extra, state, index) end
-                    local timeLeft = enchant.timeLeft or 0
-                    extra.expires = timeLeft > 0 and now + timeLeft / 1000 or nil
-                    extra.icon:SetTexture(spellIcons and enchant.enchantIconID
-                        or GetInventoryItemTexture("player", state.inventorySlot))
-                    local charges = enchant.charges or 0
-                    extra.count:SetText(charges > 1 and charges or "")
-                    extra.visible = true
-                    RenderExtraEnchant(extra, now)
-                    extra.frame:Show()
-                else
-                    extra.visible = false
-                    extra.frame:Hide()
+        local shown = math.min(entry.pendingExtraCount, state.span - 1)
+        local existingExtras = state.extras
+        local limit = math.max(shown, #existingExtras)
+        if limit > 0 then
+            if shown > 0 and not now then now = GetTime() end
+            local pendingExtras = entry.pendingExtras
+            for index = 1, limit do
+                local extra = existingExtras[index]
+                if index <= shown and not extra then
+                    extra = CreateExtraEnchant()
+                    existingExtras[index] = extra
+                end
+                if extra and ExtraAccessible(extra) then
+                    if index <= shown then
+                        local enchant = pendingExtras[index]
+                        if extra.config ~= current then ConfigureExtraEnchant(extra, state, index) end
+                        local timeLeft = enchant.timeLeft or 0
+                        extra.expires = timeLeft > 0 and now + timeLeft / 1000 or nil
+                        local extraTexture = spellIcons and enchant.enchantIconID
+                            or GetInventoryItemTexture("player", state.inventorySlot)
+                        if extra.appliedTexture ~= extraTexture then
+                            extra.icon:SetTexture(extraTexture)
+                            extra.appliedTexture = extraTexture
+                        end
+                        local charges = enchant.charges or 0
+                        local chargeText = charges > 1 and charges or ""
+                        if extra.appliedCharges ~= chargeText then
+                            extra.count:SetText(chargeText)
+                            extra.appliedCharges = chargeText
+                        end
+                        extra.visible = true
+                        anyExtraShown = true
+                        RenderExtraEnchant(extra, now)
+                        if extra.shown ~= true then
+                            extra.frame:Show()
+                            extra.shown = true
+                        end
+                    elseif extra.visible or extra.shown ~= false then
+                        extra.visible = false
+                        extra.shown = false
+                        extra.appliedTexture = nil
+                        extra.appliedCharges = nil
+                        extra.frame:Hide()
+                    end
+                elseif extra and extra.visible then
+                    anyExtraShown = true
                 end
             end
         end
+    end
+    if anyExtraShown ~= hasVisibleExtraEnchants then
+        hasVisibleExtraEnchants = anyExtraShown
+        SyncVisualDriver()
     end
 end
 
@@ -954,6 +1115,39 @@ local function UnsupportedReason()
     if not BuffFrame:IsExpanded() then
         return "Expand your buffs to use native mode. Using the existing renderer while buffs are collapsed."
     end
+end
+
+local function ConfigUnchanged(profile, layout, showDurations, blink, hasHost)
+    if applied ~= true then return false end
+    local idx = 0
+    for i = 1, #PROFILE_SIGNATURE_KEYS do
+        idx = idx + 1
+        if appliedValues[idx] ~= profile[PROFILE_SIGNATURE_KEYS[i]] then return false end
+    end
+    for i = 1, #LAYOUT_SIGNATURE_KEYS do
+        idx = idx + 1
+        if appliedValues[idx] ~= layout[LAYOUT_SIGNATURE_KEYS[i]] then return false end
+    end
+    if appliedValues[idx + 1] ~= showDurations then return false end
+    if appliedValues[idx + 2] ~= blink then return false end
+    if appliedValues[idx + 3] ~= hasHost then return false end
+    return true
+end
+
+local function SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
+    local idx = 0
+    for i = 1, #PROFILE_SIGNATURE_KEYS do
+        idx = idx + 1
+        appliedValues[idx] = profile[PROFILE_SIGNATURE_KEYS[i]]
+    end
+    for i = 1, #LAYOUT_SIGNATURE_KEYS do
+        idx = idx + 1
+        appliedValues[idx] = layout[LAYOUT_SIGNATURE_KEYS[i]]
+    end
+    appliedValues[idx + 1] = showDurations
+    appliedValues[idx + 2] = blink
+    appliedValues[idx + 3] = hasHost
+    applied = true
 end
 
 local function Refresh()
@@ -976,20 +1170,11 @@ local function Refresh()
     end
     if not host and BuffFrame:IsEditing() then Restore(); applied = nil; return end
 
-    local parts = {}
-    for _, key in ipairs({ "time_stamp", "seconds", "seconds_threshold", "milliseconds", "yellow_text", "colored_text", "customize_text", "detailed_time_on_hover",
-        "font", "font_size", "font_outline", "vertical_position" }) do
-        parts[#parts + 1] = tostring(profile[key])
-    end
-    for _, key in ipairs({ "isHorizontal", "addIconsToRight", "addIconsToTop", "iconStride", "iconPadding", "iconScale" }) do
-        parts[#parts + 1] = tostring(layout[key])
-    end
     local showDurations = CVarCallbackRegistry:GetCVarValueBool("buffDurations")
-    parts[#parts + 1] = tostring(showDurations)
-    parts[#parts + 1] = tostring(BuffTimersNativeDB.blink ~= false)
-    parts[#parts + 1] = tostring(host ~= nil)
-    local signature = table.concat(parts, ":")
-    if active and applied == signature and not host then return end
+    local blink = BuffTimersNativeDB.blink ~= false
+    local hasHost = host ~= nil
+    local unchanged = ConfigUnchanged(profile, layout, showDurations, blink, hasHost)
+    if active and unchanged and not host then return end
     if not host and AurasSecret() and ContainersMissing(profile) then
         -- A container created now would have its buttons restricted right after
         -- initialization, before this code could finish configuring them.
@@ -997,15 +1182,16 @@ local function Refresh()
     end
 
     if host and originalsHidden then Restore() end
-    if bbfActive and applied ~= signature then RestoreBBF() end
+    if bbfActive and not unchanged then RestoreBBF() end
 
     local horizontal, right, top = layout.isHorizontal, layout.addIconsToRight, layout.addIconsToTop
     local width, height, padding = horizontal and 30 or 60, horizontal and 40 or 30, layout.iconPadding or 0
-    if not active or not current or applied ~= signature then current = {
+    if not active or not current or not unchanged then current = {
         profile = CopyTable(profile),
-        formatter = MakeFormatter(profile), color = MakeColorCurve(profile, BuffTimersNativeDB.blink ~= false),
+        formatter = MakeFormatter(profile), color = MakeColorCurve(profile, blink),
         hoverFormatter = profile.detailed_time_on_hover and MakeHoverFormatter(profile) or nil,
         showDurations = showDurations,
+        blink = blink,
         width = width, height = height, padding = padding,
         -- Where the first cell of a widened enchant button sits (the edge the
         -- flow starts from), and the offset from one of its cells to the next.
@@ -1019,13 +1205,14 @@ local function Refresh()
     if host then
         RefreshBBF()
         active = true
-        applied = signature
+        SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
+        SyncVisualDriver()
         return
     end
     EnsureContainers(profile)
     current.extraLevel = root:GetFrameLevel() + 10
     -- Never index frames by aura order or transplant adopted FontStrings.
-    for _, entry in ipairs(buttons) do Configure(entry) end
+    for i = 1, #buttons do Configure(buttons[i]) end
     ConfigureContainer(root, layout)
     if hoverRoot then
         ConfigureContainer(hoverRoot, layout)
@@ -1042,24 +1229,31 @@ local function Refresh()
         enchantHost:Show()
     end
     active = true
+    if not blink then ResetWarningArt() end
+    if not (profile.detailed_time_on_hover and showDurations) then hoverActive = false end
     UpdateHover()
     SetOriginalsVisible(false)
     originalsHidden = true
+    BuffTimers.nativeOriginalsHidden = true
     ResizeHost(BuffFrame.maxAuras + 3)
-    applied = signature
+    SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
+    SyncVisualDriver()
+end
+
+local function RefreshAll()
+    Refresh()
+    UpdateEnchantIcons()
 end
 
 SafeRefresh = function()
-    local ok, reason = pcall(function()
-        Refresh()
-        UpdateEnchantIcons()
-    end)
+    local ok, reason = pcall(RefreshAll)
     if not ok then
         local wasEnabled = BuffTimersNativeDB.enabled
         -- Persist the fallback before cleanup. An error in recovery must not
         -- leave the failing renderer enabled and retrying every ticker pulse.
         BuffTimersNativeDB.enabled = false
         active = false
+        SyncVisualDriver()
         pcall(Restore)
         if wasEnabled then Message("Native mode stopped: " .. tostring(reason)) end
     end
@@ -1154,7 +1348,8 @@ function Native:OnEnable()
         end
     end
     hoverDriver = CreateFrame("Frame")
-    local sinceVisuals = VISUAL_INTERVAL
+    hoverDriverShown = nil
+    sinceVisuals = VISUAL_INTERVAL
     hoverDriver:SetScript("OnUpdate", function(_, elapsed)
         sinceVisuals = sinceVisuals + (elapsed or 0)
         if sinceVisuals < VISUAL_INTERVAL then return end
@@ -1170,6 +1365,7 @@ function Native:OnEnable()
     end
     timer = C_Timer.NewTicker(0.25, SafeRefresh)
     SafeRefresh()
+    SyncVisualDriver()
 end
 
 function Native:OnDisable()
@@ -1179,6 +1375,7 @@ function Native:OnDisable()
         hoverDriver:UnregisterAllEvents()
         hoverDriver = nil
     end
+    hoverDriverShown = nil
     if timer then timer:Cancel(); timer = nil end
     Restore()
 end
