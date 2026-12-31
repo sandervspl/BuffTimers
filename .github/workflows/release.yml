@@ -20,6 +20,9 @@ jobs:
       - name: Clone project
         uses: actions/checkout@v1
 
+      - name: Extract release notes
+        run: bash scripts/release-notes.sh "$GITHUB_REF_NAME"
+
       - name: Package and release Retail
         uses: BigWigsMods/packager@master
 

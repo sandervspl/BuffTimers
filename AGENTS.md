@@ -20,3 +20,9 @@ For every task that diagnoses, reviews, or changes WoW addon behavior, Lua, XML,
 If the reference cannot be fetched or does not contain the relevant implementation, state that explicitly. Do not silently substitute recollection or unrelated third-party documentation.
 
 The reference is not required for work that cannot affect addon behavior, such as repository-only documentation, release workflow, or metadata maintenance.
+
+## Changelog
+
+For every change players can notice, add a bullet under `## Unreleased` in `CHANGELOG.md`. Write it
+for players: say what they will see, not how the code changed. Release notes are published from
+this file.

@@ -1,3 +1,4 @@
 .release
+RELEASE_NOTES.md
 .cache/
 .DS_Store

@@ -71,3 +71,9 @@ installation it cannot discover automatically, pass the directory that contains 
 ```powershell
 .\scripts\copy-to-wow.ps1 -WowRoot "D:\World of Warcraft"
 ```
+
+## Releasing
+
+Release notes come from `CHANGELOG.md`, not commit messages. Rename `## Unreleased` to the new
+version (for example `## v2.5.8`), add a fresh `## Unreleased` above it, commit, then push the
+matching tag. The release fails if the tag has no notes.

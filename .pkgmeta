@@ -1,5 +1,10 @@
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
+
 ignore:
   - .busted
   - Tests
   - scripts
+  - CHANGELOG.md
   - Media/639039782553811263.webp
