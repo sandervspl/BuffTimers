@@ -132,9 +132,48 @@ function module:OnInitialize()
                                     if native then native:SetBlinkEnabled(enabled) end
                                 end,
                             },
+                            squareIcons = {
+                                type = "toggle",
+                                name = L["Square icons"],
+                                desc = L["Cut off the rounded rim of buff and temporary weapon enchant icons and give them a thin border."],
+                                width = "full",
+                                order = 3,
+                                disabled = function()
+                                    local native = GetNativeModule()
+                                    return not native or not native:CanStyleIcons() or not native:GetNativeEnabled() or InCombatLockdown()
+                                end,
+                                get = function()
+                                    local native = GetNativeModule()
+                                    return native and native:GetSquareIconsEnabled() or false
+                                end,
+                                set = function(_, enabled)
+                                    local native = GetNativeModule()
+                                    if native then native:SetSquareIconsEnabled(enabled) end
+                                end,
+                            },
+                            borderColor = {
+                                type = "color",
+                                name = L["Border color"],
+                                desc = L["Color of the border around square icons. Temporary weapon enchants keep a purple border."],
+                                width = "full",
+                                order = 4,
+                                disabled = function()
+                                    local native = GetNativeModule()
+                                    return not native or not native:CanStyleIcons() or not native:GetNativeEnabled()
+                                        or not native:GetSquareIconsEnabled() or InCombatLockdown()
+                                end,
+                                get = function()
+                                    local native = GetNativeModule()
+                                    if native then return native:GetBorderColor() end
+                                end,
+                                set = function(_, r, g, b)
+                                    local native = GetNativeModule()
+                                    if native then native:SetBorderColor(r, g, b) end
+                                end,
+                            },
                             status = {
                                 type = "description",
-                                order = 3,
+                                order = 5,
                                 hidden = function()
                                     local native = GetNativeModule()
                                     return not native or native:GetStatus() == ""

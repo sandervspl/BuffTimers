@@ -237,7 +237,7 @@ local function region(restricted)
         return color[1], color[2], color[3], alpha
     end
     for _, method in ipairs({ "SetSize", "SetPoint", "SetFont", "SetFontObject", "SetDrawLayer", "SetTexture", "SetAllPoints",
-        "SetColorTexture", "SetTextColor", "SetText", "SetScale" }) do
+        "SetColorTexture", "SetTextColor", "SetText", "SetScale", "SetTexCoord" }) do
         object[method] = function(self, ...) write(self, method .. "Args", ...) end
     end
     function object:ClearAllPoints() write(self, "SetPointArgs") end
@@ -251,9 +251,9 @@ local function region(restricted)
     function object:GetFont() return unpack(self.SetFontArgs or { "bbf.ttf", 12, "OUTLINE" }) end
     function object:GetNumPoints() return self.SetPointArgs and 1 or 0 end
     function object:GetPoint() return unpack(self.SetPointArgs) end
-    function object:CreateTexture(_, layer)
+    function object:CreateTexture(_, layer, _, sublevel)
         local texture = region(false)
-        texture.layer = layer
+        texture.layer, texture.sublevel = layer, sublevel or 0
         self.textures = self.textures or {}
         self.textures[#self.textures + 1] = texture
         return texture
@@ -289,7 +289,14 @@ BuffFrame = {
     IsExpanded = function() return expanded end,
     SetSize = function(self, width, height) self.size = { width, height } end,
     UpdateSize = function() end,
+    GetEffectiveScale = function() return 0.8 end,
 }
+UIParent = { GetEffectiveScale = function() return 0.8 end }
+-- Blizzard_SharedXML/PixelUtil.lua on a 3840x2160 screen.
+local PIXEL = 768 / 2160
+PixelUtil = { GetNearestPixelSize = function(size, scale, minPixels)
+    return math.max(math.floor(size * scale / PIXEL + 0.5), minPixels) * PIXEL / scale
+end }
 function CreateFrame(frameType, _, parent, template)
     if frameType == "Cooldown" then
         local cooldown = region(false)
@@ -344,7 +351,7 @@ function CreateFrame(frameType, _, parent, template)
         if parent == BuffFrame or parent.isEnchantHost then
             local createTexture = frame.CreateTexture
             function frame:CreateTexture(...)
-                iconFrames[#iconFrames + 1] = self
+                if not self.textures then iconFrames[#iconFrames + 1] = self end
                 return createTexture(self, ...)
             end
         end
@@ -427,6 +434,35 @@ if bbfFixture then bbfFixture(uiOptions, modules.NativeAuras); return end
 local nativeGroup = uiOptions.args.time.args.nativeTimers
 local toggle = nativeGroup.args.enabled
 local blinking = nativeGroup.args.blinking
+local squareIcons, borderColor = nativeGroup.args.squareIcons, nativeGroup.args.borderColor
+local function near(a, b) return math.abs(a - b) < 0.000001 end
+-- Blizzard's look: the full art in a 30x30 cell without a border behind it.
+local function isRounded(icon, image, square)
+    local left, right, top, bottom = unpack(image.SetTexCoordArgs)
+    for i = 1, 3 do if square[i].shown[1] then return false end end
+    return icon.SetSizeArgs[1] == 30 and icon.SetSizeArgs[2] == 30 and icon.SetPointArgs[5] == 0
+        and left == 0 and right == 1 and top == 0 and bottom == 1
+end
+-- A cropped icon on three squares: black, the given color, black.
+local function isSquare(icon, image, square, r, g, b)
+    local scale = 0.8 * (BuffFrame.AuraContainer.iconScale or 1)
+    local line = 2 * PIXEL / scale -- One UI unit at 4K and UI scale 0.8 is 2.25 pixels.
+    local left, right, top, bottom = unpack(image.SetTexCoordArgs)
+    if not (near(icon.SetSizeArgs[1], 30 - 4 * line) and near(icon.SetSizeArgs[2], 30 - 4 * line)
+        and icon.SetPointArgs[1] == "TOP" and near(icon.SetPointArgs[5], -2 * line)
+        and left == 0.1 and right == 0.9 and top == 0.1 and bottom == 0.9) then return false end
+    for i = 1, 3 do
+        local color, point = square[i].SetColorTextureArgs, square[i].SetPointArgs
+        local expected = i == 2 and { r, g, b } or { 0, 0, 0 }
+        for j = 1, 3 do if color[j] ~= expected[j] then return false end end
+        if not (square[i].shown[1] and point[1] == "BOTTOMRIGHT" and point[2] == icon and near(point[4], (4 - i) * line)
+            and near(point[5], (i - 4) * line) and square[i].layer == "BACKGROUND" and square[i].sublevel == i - 8) then
+            return false
+        end
+    end
+    return true
+end
+local function squares(textures) return { textures[2], textures[3], textures[4] } end
 check(blinking.get() and not blinking.disabled(), "expiration blinking is enabled by default in the options menu")
 check(not nativeGroup.hidden() and not toggle.disabled() and toggle.get(), "options expose enabled native timers on supported clients")
 check(nativeGroup.args.status.hidden() and nativeGroup.args.status.name() == "", "active renderer has no redundant status text")
@@ -517,6 +553,44 @@ hoverUpdate()
 check(blinking.get() and math.abs(child.icon.alpha - 0.3) < 0.000001,
     "turning blinking back on restores the expiration pulse")
 check(visualDriver.shown, "turning blinking back on wakes the visual driver")
+local enchantButton = root.children[3]
+local enchantProxy = enchantButton.textures[1]
+local hasEnchantFrames = #iconFrames > 0
+local enchantSquare = squares(hasEnchantFrames and iconFrames[1].textures or enchantButton.textures)
+local enchantRounded = enchantButton.textures[hasEnchantFrames and 2 or 5]
+local buffSquare = squares(child.textures)
+local function allRounded()
+    return isRounded(child.icon, child.icon, buffSquare) and isRounded(enchantProxy, enchantArt, enchantSquare)
+        and enchantRounded.shown[1]
+end
+local function allSquare(r, g, b)
+    return isSquare(child.icon, child.icon, buffSquare, r, g, b)
+        and isSquare(enchantProxy, enchantArt, enchantSquare, 0.6, 0.1, 0.6) and not enchantRounded.shown[1]
+end
+check(not squareIcons.get() and not squareIcons.disabled() and borderColor.disabled() and allRounded(),
+    "icons keep Blizzard's rounded rim by default")
+squareIcons.set(nil, true)
+check(squareIcons.get() and BuffTimersNativeDB.squareIcons and allSquare(0.37, 0.3, 0.3),
+    "square icons are cropped and get a thin border, purple for weapon enchants")
+hoverUpdate()
+check(near(child.icon.alpha, 0.3) and buffSquare[1].alpha == 1 and buffSquare[2].alpha == 1 and buffSquare[3].alpha == 1,
+    "the border stays put while an expiring icon flashes")
+BuffFrame.AuraContainer.iconScale = 1.6
+ticker()
+check(allSquare(0.37, 0.3, 0.3), "border lines keep their thickness in whole pixels at another icon size")
+BuffFrame.AuraContainer.iconScale = 1
+ticker()
+check(not borderColor.disabled() and borderColor.get() == 0.37, "the border color can be changed while square icons are on")
+borderColor.set(nil, 0.1, 0.2, 0.3)
+ticker()
+check(select(3, borderColor.get()) == 0.3 and allSquare(0.1, 0.2, 0.3),
+    "a picked border color applies to buffs and leaves weapon enchants purple")
+combat = true
+squareIcons.set(nil, false)
+ticker()
+check(squareIcons.disabled() and borderColor.disabled() and squareIcons.get() and allSquare(0.1, 0.2, 0.3),
+    "square icons cannot be changed in combat and keep their look")
+combat = false
 -- Once a restriction (combat, a PvP match) is enforced, warning updates stop
 -- reaching restricted buttons, so an icon mid-pulse would stay faded until it
 -- ends. Reset opacity while the Activating state still permits access.
@@ -577,6 +651,13 @@ if #iconFrames > 0 then
         and extraFrame.SetPointArgs[2] == mainCell and extraFrame.SetPointArgs[4] == -35 and extraFrame.SetPointArgs[5] == 0,
         "native art stays in the first cell and the extra cell follows it along the growth direction")
     check(extraFrame.textures[1].SetTextureArgs[1] == 333, "the extra cell shows the second enchant's icon")
+    local extraIcon, extraSquare, extraRounded = extraFrame.textures[1], squares(extraFrame.textures), extraFrame.textures[5]
+    check(isSquare(extraIcon, extraIcon, extraSquare, 0.6, 0.1, 0.6) and not extraRounded.shown[1],
+        "the extra cell follows the square icons option")
+    squareIcons.set(nil, false)
+    check(isRounded(extraIcon, extraIcon, extraSquare) and extraRounded.shown[1] and allRounded(),
+        "turning square icons off restores the full art everywhere")
+    squareIcons.set(nil, true)
     weaponEnchants[0][2].timeLeft, weaponEnchants[0][2].charges = 1800 * 1000, 5
     ticker()
     check(extraFrame.texts[2].SetTextArgs[1] == "30m" and extraFrame.texts[1].SetTextArgs[1] == 5,
@@ -973,6 +1054,8 @@ modules.NativeAuras:OnEnable()
 check(not BuffTimersNativeDB.enabled and not root.enabled and legacy.alpha == 1,
     "a saved disabled preference remains disabled after addon initialization")
 check(not blinking.get(), "the disabled blinking preference survives addon initialization")
+check(squareIcons.get() and squareIcons.disabled() and borderColor.get() == 0.1,
+    "square icons stay saved and are unavailable without the replacement renderer")
 -- A supported interface number is not enough if a client lacks required APIs.
 C_StringUtil.CreateNumericRuleFormatter = nil
 ticker = nil
