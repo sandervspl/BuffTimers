@@ -4,6 +4,8 @@ Player-facing release notes. Add new entries under `## Unreleased`, and rename t
 
 ## Unreleased
 
+- With BetterBlizzFrames, your debuff timers now use your BuffTimers formatting too.
+
 ## v2.5.7
 
 - BuffTimers now uses much less CPU and memory while updating your buff timers. Thanks to Ironship (Aryo) for this one!
