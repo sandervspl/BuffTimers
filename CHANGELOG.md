@@ -4,6 +4,8 @@ Player-facing release notes. Add new entries under `## Unreleased`, and rename t
 
 ## Unreleased
 
+- New option: square buff icons with a thin border instead of the game's rounded rim. You can pick the border color.
+
 ## v2.5.8
 
 - With BetterBlizzFrames, your debuff timers now use your BuffTimers formatting too.

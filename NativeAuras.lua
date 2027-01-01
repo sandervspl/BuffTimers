@@ -29,6 +29,11 @@ local RestoreBBF, RefreshBBF, SafeRefresh
 -- rendered frame: each refresh walks every buff button.
 local VISUAL_INTERVAL = 1 / 30
 local sinceVisuals = VISUAL_INTERVAL
+-- Share of the icon texture that the rim drawn into Blizzard's icons takes up on
+-- each side, including its rounded corners.
+local ICON_RIM = 0.1
+local DEFAULT_BORDER_COLOR = { 0.37, 0.3, 0.3 }
+local ENCHANT_BORDER_COLOR = { 0.6, 0.1, 0.6 }
 local appliedValues = {}
 local PROFILE_SIGNATURE_KEYS = {
     "time_stamp", "seconds", "seconds_threshold", "milliseconds",
@@ -126,7 +131,10 @@ local function NativeObjectsAccessible()
     if (hoverRoot and not CanAccess(hoverRoot)) or (enchantHost and not CanAccess(enchantHost)) then return false end
     for _, entry in ipairs(buttons) do
         if not (CanAccess(entry.button) and CanAccess(entry.textFrame) and CanAccess(entry.text)
-            and CanAccess(entry.icon) and (not entry.cell or CanAccess(entry.cell))) then
+            and CanAccess(entry.icon) and (not entry.cell or CanAccess(entry.cell))
+            and (not entry.image or CanAccess(entry.image))
+            and (not entry.square or CanAccess(entry.square[1]))
+            and (not entry.rounded or CanAccess(entry.rounded))) then
             return false
         end
     end
@@ -616,8 +624,58 @@ local function StyleTimerText(text, base, icon)
         text:SetPoint("BOTTOM", base, "TOP", 0, profile.vertical_position)
     else
         text:SetFontObject(GameFontNormalSmall)
-        text:SetPoint(config.durationPoint, icon, config.durationRelativePoint)
+        text:SetPoint(config.durationPoint, icon, config.durationRelativePoint,
+            config.inwardX * 3 * config.borderLine, config.inwardY * 3 * config.borderLine)
     end
+end
+
+-- Square icons have a colored line between two black ones, drawn as three solid
+-- squares behind the icon, from the outside in. They stay put while an expiring
+-- icon flashes, which then fades to black inside its border.
+local function CreateSquareBorder(parent)
+    local square = {}
+    for i = 1, 3 do
+        square[i] = parent:CreateTexture(nil, "BACKGROUND", nil, i - 8)
+        square[i]:Hide()
+    end
+    return square
+end
+
+-- Blizzard's border for temporary weapon enchants, for icons that are not square.
+local function CreateEnchantBorder(parent, icon)
+    local rounded = parent:CreateTexture(nil, "OVERLAY")
+    rounded:SetTexture("Interface\\Buttons\\UI-TempEnchant-Border")
+    rounded:SetSize(32, 32)
+    rounded:SetPoint("CENTER", icon, "CENTER")
+    return rounded
+end
+
+-- icon holds the place, image is the texture that is drawn there (the same one,
+-- except for weapon enchants). Blizzard's renderer only calls SetTexture on aura
+-- icons, so the crop stays in place when an icon changes, also in combat.
+local function StyleIcon(icon, base, image, square, rounded)
+    local config = current
+    local line = config.borderLine
+    icon:ClearAllPoints()
+    -- The outer line is just outside the icon's cell, the other two are inside.
+    icon:SetSize(30 - 4 * line, 30 - 4 * line)
+    icon:SetPoint(config.iconPoint, base, config.iconPoint, config.inwardX * 2 * line, config.inwardY * 2 * line)
+    if not square then return end
+    local rim = line > 0 and ICON_RIM or 0
+    image:SetTexCoord(rim, 1 - rim, rim, 1 - rim)
+    local color = rounded and ENCHANT_BORDER_COLOR or config.borderColor
+    for i, texture in ipairs(square) do
+        local offset = line * (4 - i)
+        texture:SetPoint("TOPLEFT", icon, "TOPLEFT", -offset, offset)
+        texture:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", offset, -offset)
+        if i == 2 then
+            texture:SetColorTexture(color[1], color[2], color[3])
+        else
+            texture:SetColorTexture(0, 0, 0)
+        end
+        texture:SetShown(line > 0)
+    end
+    if rounded then rounded:SetShown(line == 0) end
 end
 
 local function Configure(entry)
@@ -631,8 +689,7 @@ local function Configure(entry)
         entry.cell:SetPoint(config.cellPoint, button, config.cellPoint)
     end
     button:SetSize(EnchantSpanSize(entry.state and entry.state.span))
-    icon:ClearAllPoints()
-    icon:SetPoint(config.iconPoint, base, config.iconPoint)
+    StyleIcon(icon, base, entry.image or icon, entry.square, entry.rounded)
     StyleTimerText(text, base, icon)
     if not entry.hover or (config.showDurations and config.profile.detailed_time_on_hover) then
         -- Keep the compact binding alive when timer numbers are hidden: its
@@ -672,9 +729,8 @@ end
 local function InitializeButton(button, enchant, hover, container)
     local icon = button:CreateTexture(nil, "BACKGROUND")
     local warningArt = {}
-    icon:SetSize(30, 30)
     local state = EnchantSlotState(enchant)
-    local cell
+    local cell, image, square, rounded
     if state then
         -- The first cell of a native enchant button that may be widened.
         cell = CreateFrame("Frame", nil, button,
@@ -690,9 +746,10 @@ local function InitializeButton(button, enchant, hover, container)
             local frame = CreateFrame("Frame", nil, enchantHost, "DisableUntrustedLayoutScriptsTemplate")
             frame:SetAllPoints(icon)
             frame:SetFrameLevel(container:GetFrameLevel())
-            local image = frame:CreateTexture(nil, "ARTWORK")
+            image = frame:CreateTexture(nil, "ARTWORK")
             warningArt[#warningArt + 1] = image
             image:SetAllPoints()
+            square = CreateSquareBorder(frame)
             frame:Hide()
             enchantIcons[#enchantIcons + 1] = { frame = frame, texture = image, state = state,
                 inventorySlot = state.inventorySlot, weaponSlot = state.weaponSlot,
@@ -700,6 +757,7 @@ local function InitializeButton(button, enchant, hover, container)
         else
             button:SetIcon(icon)
             warningArt[#warningArt + 1] = icon
+            square = CreateSquareBorder(button)
         end
         local count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
@@ -718,17 +776,15 @@ local function InitializeButton(button, enchant, hover, container)
     local hoverRegion = CreateFrame("Frame", nil, BuffFrame, "DisableUntrustedLayoutScriptsTemplate")
     hoverRegion:SetAllPoints(cell or button)
     if not hover and enchant then
-        local border = button:CreateTexture(nil, "OVERLAY")
-        border:SetTexture("Interface\\Buttons\\UI-TempEnchant-Border")
-        border:SetSize(32, 32)
-        border:SetPoint("CENTER", icon, "CENTER")
-        warningArt[#warningArt + 1] = border
+        rounded = CreateEnchantBorder(button, icon)
+        warningArt[#warningArt + 1] = rounded
     end
     -- Native aura buttons propagate input. Only the main renderer cancels auras,
     -- so the overlay cannot turn one right-click into two cancellation attempts.
     button:SetCancelAuraButtons(not hover and "RightButtonUp" or nil)
     local entry = { button = button, icon = icon, text = text, hover = hover, cell = cell, state = state,
-        textFrame = textFrame, hoverRegion = hoverRegion, warningArt = warningArt }
+        textFrame = textFrame, hoverRegion = hoverRegion, warningArt = warningArt,
+        image = image, square = square, rounded = rounded }
     if state then
         state.entries[#state.entries + 1] = entry
         if not hover then state.main = entry end
@@ -872,18 +928,14 @@ local function ConfigureContainer(container, layout)
 end
 
 local function ExtraAccessible(extra)
-    return CanAccess(extra.frame) and CanAccess(extra.icon) and CanAccess(extra.border)
+    return CanAccess(extra.frame) and CanAccess(extra.icon) and CanAccess(extra.square[1]) and CanAccess(extra.rounded)
         and CanAccess(extra.count) and CanAccess(extra.text) and CanAccess(extra.detail) and CanAccess(extra.hit)
 end
 
 local function CreateExtraEnchant()
     local frame = CreateFrame("Frame", nil, enchantHost, "DisableUntrustedLayoutScriptsTemplate")
     local icon = frame:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(30, 30)
-    local border = frame:CreateTexture(nil, "OVERLAY")
-    border:SetTexture("Interface\\Buttons\\UI-TempEnchant-Border")
-    border:SetSize(32, 32)
-    border:SetPoint("CENTER", icon, "CENTER")
+    local square, rounded = CreateSquareBorder(frame), CreateEnchantBorder(frame, icon)
     local count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
     local text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -903,8 +955,8 @@ local function CreateExtraEnchant()
     local hit = CreateFrame("Frame", nil, enchantHost, "DisableUntrustedLayoutScriptsTemplate")
     hit:SetAllPoints(frame)
     frame:Hide()
-    return { frame = frame, icon = icon, border = border, count = count, text = text, detail = detail,
-        hit = hit, art = { icon, border, count }, shown = false }
+    return { frame = frame, icon = icon, square = square, rounded = rounded, count = count, text = text, detail = detail,
+        hit = hit, art = { icon, rounded, count }, shown = false }
 end
 
 local function ConfigureExtraEnchant(extra, state, index)
@@ -916,8 +968,7 @@ local function ConfigureExtraEnchant(extra, state, index)
     frame:SetPoint(config.cellPoint, state.main.cell, config.cellPoint, config.stepX * index, config.stepY * index)
     -- Above both native containers, so the extra cell receives the clicks.
     frame:SetFrameLevel(config.extraLevel)
-    extra.icon:ClearAllPoints()
-    extra.icon:SetPoint(config.iconPoint, frame, config.iconPoint)
+    StyleIcon(extra.icon, frame, extra.icon, extra.square, extra.rounded)
     StyleTimerText(extra.text, frame, extra.icon)
     StyleTimerText(extra.detail, frame, extra.icon)
     extra.config = config
@@ -1131,7 +1182,7 @@ local function UnsupportedReason()
     end
 end
 
-local function ConfigUnchanged(profile, layout, showDurations, blink, hasHost)
+local function ConfigUnchanged(profile, layout, showDurations, blink, borderLine, borderColor, hasHost)
     if applied ~= true then return false end
     local idx = 0
     for i = 1, #PROFILE_SIGNATURE_KEYS do
@@ -1144,11 +1195,13 @@ local function ConfigUnchanged(profile, layout, showDurations, blink, hasHost)
     end
     if appliedValues[idx + 1] ~= showDurations then return false end
     if appliedValues[idx + 2] ~= blink then return false end
-    if appliedValues[idx + 3] ~= hasHost then return false end
+    if appliedValues[idx + 3] ~= borderLine then return false end
+    if appliedValues[idx + 4] ~= borderColor then return false end
+    if appliedValues[idx + 5] ~= hasHost then return false end
     return true
 end
 
-local function SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
+local function SaveAppliedConfig(profile, layout, showDurations, blink, borderLine, borderColor, hasHost)
     local idx = 0
     for i = 1, #PROFILE_SIGNATURE_KEYS do
         idx = idx + 1
@@ -1160,8 +1213,18 @@ local function SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
     end
     appliedValues[idx + 1] = showDurations
     appliedValues[idx + 2] = blink
-    appliedValues[idx + 3] = hasHost
+    appliedValues[idx + 3] = borderLine
+    appliedValues[idx + 4] = borderColor
+    appliedValues[idx + 5] = hasHost
     applied = true
+end
+
+-- Thickness of one border line: one UI unit in whole screen pixels, whatever the
+-- icon size. 0 stands for Blizzard's rounded icons.
+local function BorderLine(layout)
+    if not BuffTimersNativeDB.squareIcons then return 0 end
+    local scale = BuffFrame:GetEffectiveScale() * (layout.iconScale or 1)
+    return PixelUtil.GetNearestPixelSize(UIParent:GetEffectiveScale() / scale, scale, 1)
 end
 
 local function Refresh()
@@ -1187,7 +1250,10 @@ local function Refresh()
     local showDurations = CVarCallbackRegistry:GetCVarValueBool("buffDurations")
     local blink = BuffTimersNativeDB.blink ~= false
     local hasHost = host ~= nil
-    local unchanged = ConfigUnchanged(profile, layout, showDurations, blink, hasHost)
+    local borderLine = hasHost and 0 or BorderLine(layout)
+    -- A new color is a new table, so comparing tables notices the change.
+    local borderColor = BuffTimersNativeDB.borderColor or DEFAULT_BORDER_COLOR
+    local unchanged = ConfigUnchanged(profile, layout, showDurations, blink, borderLine, borderColor, hasHost)
     if active and unchanged and not host then return end
     if not host and AurasSecret() and ContainersMissing(profile) then
         -- A container created now would have its buttons restricted right after
@@ -1206,6 +1272,7 @@ local function Refresh()
         hoverFormatter = profile.detailed_time_on_hover and MakeHoverFormatter(profile) or nil,
         showDurations = showDurations,
         blink = blink,
+        borderLine = borderLine, borderColor = borderColor,
         width = width, height = height, padding = padding,
         -- Where the first cell of a widened enchant button sits (the edge the
         -- flow starts from), and the offset from one of its cells to the next.
@@ -1213,13 +1280,16 @@ local function Refresh()
         stepX = horizontal and (right and 1 or -1) * (width + padding) or 0,
         stepY = horizontal and 0 or (top and 1 or -1) * (height + padding),
         iconPoint = horizontal and (top and "BOTTOM" or "TOP") or (right and "LEFT" or "RIGHT"),
+        -- From the edge the icon sits on towards the timer text.
+        inwardX = horizontal and 0 or (right and 1 or -1),
+        inwardY = horizontal and (top and 1 or -1) or 0,
         durationPoint = horizontal and (top and "BOTTOM" or "TOP") or (right and "LEFT" or "RIGHT"),
         durationRelativePoint = horizontal and (top and "TOP" or "BOTTOM") or (right and "RIGHT" or "LEFT"),
     } end
     if host then
         RefreshBBF()
         active = true
-        SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
+        SaveAppliedConfig(profile, layout, showDurations, blink, borderLine, borderColor, hasHost)
         SyncVisualDriver()
         return
     end
@@ -1250,7 +1320,7 @@ local function Refresh()
     originalsHidden = true
     BuffTimers.nativeOriginalsHidden = true
     ResizeHost(BuffFrame.maxAuras + 3)
-    SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
+    SaveAppliedConfig(profile, layout, showDurations, blink, borderLine, borderColor, hasHost)
     SyncVisualDriver()
 end
 
@@ -1301,6 +1371,31 @@ function Native:SetBlinkEnabled(enabled)
     BuffTimersNativeDB.blink = enabled == true
     SafeRefresh()
     return true
+end
+
+-- BetterBlizzFrames draws and styles its own icons.
+function Native:CanStyleIcons()
+    return available and not BBFHost()
+end
+
+function Native:GetSquareIconsEnabled()
+    return BuffTimersNativeDB ~= nil and BuffTimersNativeDB.squareIcons == true
+end
+
+function Native:SetSquareIconsEnabled(enabled)
+    if ConfigurationRestricted() or not available then return false end
+    BuffTimersNativeDB.squareIcons = enabled == true
+    SafeRefresh()
+    return true
+end
+
+function Native:GetBorderColor()
+    return unpack(BuffTimersNativeDB and BuffTimersNativeDB.borderColor or DEFAULT_BORDER_COLOR)
+end
+
+-- The color picker calls this on every mouse move; the ticker applies the result.
+function Native:SetBorderColor(r, g, b)
+    BuffTimersNativeDB.borderColor = { r, g, b }
 end
 
 function Native:GetStatus()

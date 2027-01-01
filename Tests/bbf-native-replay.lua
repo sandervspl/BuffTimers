@@ -144,6 +144,7 @@ return function(ctx)
         local toggle = options.args.time.args.nativeTimers.args.enabled
         local blinking = options.args.time.args.nativeTimers.args.blinking
         check(native:IsNativeActive() and toggle.get(), "BBF player host uses native BuffTimers formatting")
+        check(options.args.time.args.nativeTimers.args.squareIcons.disabled(), "square icons are left to BBF's own icon styles")
         if not BUFFTIMERS_TEST_BBF_LATE then check(rootsBefore == 0, "BBF present at startup prevents standalone aura-grid creation") end
         check(#ctx.containers == rootsBefore, "BBF compatibility creates no competing aura containers")
         if rootsBefore > 0 then check(not ctx.containers[1].enabled, "late BBF ownership disables the standalone buff renderer") end
