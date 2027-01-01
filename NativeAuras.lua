@@ -280,7 +280,8 @@ local function MakeColorCurve(profile, blinking)
     local curve = C_CurveUtil.CreateColorCurve()
     curve:SetType(Enum.LuaCurveType.Step)
     local yellow = { 0.99999779462814, 0.81960606575012, 0 }
-    local short = profile.yellow_text and yellow or (profile.colored_text and { 1, 0.1, 0.1 } or { 1, 1, 1 })
+    local single = profile.yellow_text and { BuffTimers.GetTextColor(profile) } or nil
+    local short = single or (profile.colored_text and { 1, 0.1, 0.1 } or { 1, 1, 1 })
     local function point(seconds, color, alpha)
         curve:AddPoint(seconds, CreateColor(color[1], color[2], color[3], alpha))
     end
@@ -301,7 +302,7 @@ local function MakeColorCurve(profile, blinking)
         end
     end
     point(31, short, 1)
-    point(60, yellow, 1)
+    point(60, single or yellow, 1)
     if profile.colored_text and not profile.yellow_text then
         point(600, { 0.1, 1, 0.1 }, 1)
     end
@@ -317,7 +318,7 @@ local function MakeColorCurve(profile, blinking)
             ("native timer color curve failed its checks at %.2fs (RGBA %.6f, %.6f, %.6f, %.6f)")
                 :format(seconds, r, g, b, a))
     end
-    verify(6300, profile.colored_text and not profile.yellow_text and { 0.1, 1, 0.1 } or yellow, 1)
+    verify(6300, single or (profile.colored_text and { 0.1, 1, 0.1 } or yellow), 1)
     verify(31, short, 1)
     verify(30.25, short, blinking and 0.3 or 1)
     verify(0, short, 1)
@@ -1145,6 +1146,9 @@ local function ConfigUnchanged(profile, layout, showDurations, blink, hasHost)
     if appliedValues[idx + 1] ~= showDurations then return false end
     if appliedValues[idx + 2] ~= blink then return false end
     if appliedValues[idx + 3] ~= hasHost then return false end
+    -- text_color is a table, so compare its channels.
+    local r, g, b = BuffTimers.GetTextColor(profile)
+    if appliedValues[idx + 4] ~= r or appliedValues[idx + 5] ~= g or appliedValues[idx + 6] ~= b then return false end
     return true
 end
 
@@ -1161,6 +1165,7 @@ local function SaveAppliedConfig(profile, layout, showDurations, blink, hasHost)
     appliedValues[idx + 1] = showDurations
     appliedValues[idx + 2] = blink
     appliedValues[idx + 3] = hasHost
+    appliedValues[idx + 4], appliedValues[idx + 5], appliedValues[idx + 6] = BuffTimers.GetTextColor(profile)
     applied = true
 end
 
