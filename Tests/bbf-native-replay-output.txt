@@ -9,15 +9,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF present at startup prevents standalone aura-grid creation
 PASS BBF compatibility creates no competing aura containers
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -25,6 +28,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -34,6 +39,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -62,15 +68,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF compatibility creates no competing aura containers
 PASS late BBF ownership disables the standalone buff renderer
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -78,6 +87,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -87,6 +98,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -101,15 +113,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF present at startup prevents standalone aura-grid creation
 PASS BBF compatibility creates no competing aura containers
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -117,6 +132,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -126,6 +143,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -154,15 +172,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF compatibility creates no competing aura containers
 PASS late BBF ownership disables the standalone buff renderer
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -170,6 +191,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -179,6 +202,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -193,15 +217,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF present at startup prevents standalone aura-grid creation
 PASS BBF compatibility creates no competing aura containers
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -209,6 +236,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -218,6 +247,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -246,15 +276,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF compatibility creates no competing aura containers
 PASS late BBF ownership disables the standalone buff renderer
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -262,6 +295,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -271,6 +306,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -285,15 +321,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF present at startup prevents standalone aura-grid creation
 PASS BBF compatibility creates no competing aura containers
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -301,6 +340,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -310,6 +351,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
@@ -338,15 +380,18 @@ PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
+PASS addon-owned display frames opt into required script restrictions
 PASS BBF player host uses native BuffTimers formatting
 PASS BBF compatibility creates no competing aura containers
 PASS late BBF ownership disables the standalone buff renderer
 PASS normal, important and hidden-filter groups receive BuffTimers formatting
 PASS BBF filters, skin and icon layout remain intact
-PASS target and player debuff timers are not overridden
+PASS target aura timers are not overridden
+PASS BBF player debuff timers receive BuffTimers formatting and keep their filter
 PASS BBF native enchant slots and separate imbue bindings both use BuffTimers
 PASS BBF timer format follows profile changes
 PASS detailed hover uses the native countdown channel and retains BBF's existing cooldown swipe
+PASS addon-owned display frames opt into required script restrictions
 PASS addon-owned display frames opt into required script restrictions
 PASS BBF buffs and imbues flash during combat through accessible regions
 PASS an addon restriction about to start restores full opacity on BBF warning artwork
@@ -354,6 +399,8 @@ PASS BBF detailed hover swaps compact/countdown text without a background during
 PASS leaving BBF hover restores compact text
 PASS addon-owned display frames opt into required script restrictions
 PASS new combat-allocated BBF buttons preserve the filter and original initialization callback
+PASS addon-owned display frames opt into required script restrictions
+PASS new combat-allocated BBF player debuff buttons receive BuffTimers formatting
 PASS BBF weapon-enchant restyles during combat retain cached BuffTimers settings
 PASS BBF profile changes defer while aura access is restricted
 PASS BBF deferred styling applies after restrictions end
@@ -363,6 +410,7 @@ PASS disabling blinking restores full opacity on BBF buffs and weapon enchants
 PASS BuffTimers color options apply to BBF timers
 PASS BBF opt-out starts from an actively customized timer
 PASS opt-out restores BBF's native formatter, imbue binding and font
+PASS opt-out restores BBF's player debuff formatter and font
 PASS opt-out removes owned countdown channels and restores BBF countdown visibility
 PASS BBF integration can be re-enabled without creating duplicate aura grids
 PASS BetterBlizzFrames native-host compatibility replay
