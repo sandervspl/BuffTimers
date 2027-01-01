@@ -4,6 +4,8 @@ Player-facing release notes. Add new entries under `## Unreleased`, and rename t
 
 ## Unreleased
 
+## v2.5.8
+
 - With BetterBlizzFrames, your debuff timers now use your BuffTimers formatting too.
 
 ## v2.5.7
